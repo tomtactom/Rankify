@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__.'/inc/bootstrap.php';
-require_once __DIR__.'/inc/duration.php';
+require_once __DIR__.'/inc/adaptive.php';
 $WIEDERHOLUNGEN = RANKIFY_PAIR_REPETITIONS;
 
 include 'inc/validate.php';
@@ -9,6 +9,9 @@ if (!$kartensetPfad) {
     http_response_code(400);
     exit('Invalid set');
 }
+$mode = rankifyAdaptiveMode($_GET['mode'] ?? 'full');
+$sessionKey = rankifySessionKey($kartensetPfad, $mode);
+$modeSuffix = rankifyModeSuffix($mode);
 include 'inc/lang.php';
 include 'inc/kartenset_loader.php';
 include 'inc/session_handler.php';
@@ -18,8 +21,8 @@ require_once __DIR__.'/inc/comparison_input.php';
 
 // Reset-Logik
 if (isset($_GET['reset'])) {
-    resetProgress($kartensetPfad);
-    header("Location: compare.php?set=" . urlencode($kartensetPfad));
+    resetProgress($sessionKey);
+    header("Location: compare.php?set=" . urlencode($kartensetPfad) . $modeSuffix);
     exit;
 }
 
@@ -36,6 +39,8 @@ foreach($daten as $zeile) {
     $karten[$zeile[0]] = ['id'=>$zeile[0],'title'=>$zeile[1],'subtitle'=>$zeile[2]];
 }
 $ids = array_keys($karten);
+if ($mode !== 'full' && !rankifyAdaptiveSupported(count($ids))) { http_response_code(400); exit('Adaptive mode supports 2–150 cards.'); }
+$budget = rankifyAdaptiveBudget(count($ids), $mode);
 
 if (count($ids) < 2) {
     ?>
@@ -61,34 +66,45 @@ if (count($ids) < 2) {
 }
 
 // Fortschritt laden
-$progress = loadProgress($kartensetPfad);
+$progress = loadProgress($sessionKey);
 $antworten = isset($progress['antworten']) && is_array($progress['antworten']) ? $progress['antworten'] : [];
 $paare = isset($progress['paare']) && is_array($progress['paare']) ? $progress['paare'] : null;
 $instruktion_gelesen = isset($progress['instruktion_gelesen']) ? $progress['instruktion_gelesen'] : false;
 
 // Erstinitialisierung, falls nötig
 if ((empty($paare) || !is_array($paare)) && empty($antworten)) {
-    $paare = alleVergleichspaare($ids, $WIEDERHOLUNGEN);
+    $paare = $mode === 'full' ? alleVergleichspaare($ids, $WIEDERHOLUNGEN) : rankifyAdaptiveInitial($ids, $budget);
     $antworten = [];
     $instruktion_gelesen = false;
     $progress = [
         'paare' => $paare,
         'antworten' => $antworten,
         'instruktion_gelesen' => $instruktion_gelesen,
+        'response_mode' => 'binary',
+        'comparison_mode' => $mode,
+        'budget' => $budget,
+        'card_fingerprint' => hash('sha256', serialize($karten)),
     ];
-    saveProgress($kartensetPfad, $progress);
+    saveProgress($sessionKey, $progress);
 }
+
+// Protect an adaptive session against changes to the underlying CSV.
+if ($mode !== 'full' && ($progress['card_fingerprint'] ?? '') !== hash('sha256', serialize($karten))) {
+    http_response_code(409);
+    exit('Card set changed. Restart this mode from the overview or reset the session.');
+}
+if ($mode !== 'full') $budget = (int)($progress['budget'] ?? $budget);
 
 // Falls alle Paare beantwortet sind, weiterleiten zu den Ergebnissen
 if (empty($paare) && !empty($antworten)) {
-    header("Location: results.php?set=" . urlencode($kartensetPfad));
+    header("Location: results.php?set=" . urlencode($kartensetPfad) . $modeSuffix);
     exit;
 }
 
 // Completed legacy sessions redirect above; in-progress sessions keep their winners.
 if (($progress['response_mode'] ?? '') !== 'binary') {
     $progress['response_mode'] = 'binary';
-    saveProgress($kartensetPfad, $progress);
+    saveProgress($sessionKey, $progress);
 }
 function now_millis() { return round(microtime(true) * 1000); }
 
@@ -98,8 +114,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['instruktion_gelesen'])) {
         $instruktion_gelesen = true;
         $progress['instruktion_gelesen'] = true;
-        saveProgress($kartensetPfad, $progress);
-        header("Location: compare.php?set=".urlencode($kartensetPfad));
+        saveProgress($sessionKey, $progress);
+        header("Location: compare.php?set=".urlencode($kartensetPfad) . $modeSuffix);
         exit;
     } elseif (isset($_POST['id1'], $_POST['id2'], $_POST['bewertung'], $_POST['show_left'], $_POST['zeit_start'])) {
         if (!$instruktion_gelesen || !rankifyValidComparison($paare[0] ?? null, $_POST)) {
@@ -116,15 +132,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'zeit_ende' => now_millis(),
         ];
         array_shift($paare);
+        if ($mode !== 'full' && !$paare && count($antworten)<$budget) {
+            $fit=rankifyAdaptiveFit($ids,$antworten,$progress['adaptive_theta']??null);
+            $progress['adaptive_theta']=$fit['theta'];
+            $next=rankifyAdaptiveNext($ids,$fit,$mode);
+            if ($next !== null) $paare=[$next];
+        }
         $progress['paare'] = $paare;
         $progress['antworten'] = $antworten;
-        saveProgress($kartensetPfad, $progress);
-        header("Location: compare.php?set=".urlencode($kartensetPfad));
+        saveProgress($sessionKey, $progress);
+        header("Location: compare.php?set=".urlencode($kartensetPfad) . $modeSuffix);
         exit;
     }
 }
 
-$gesamt = rankifyPairCount(count($ids));
+$gesamt = $mode === 'full' ? rankifyPairCount(count($ids)) : $budget;
 $fortschritt = $gesamt ? (100 * (count($antworten) / $gesamt)) : 0;
 
 include 'navbar.php';
@@ -137,6 +159,7 @@ include 'navbar.php';
         <div class="compare-hero-title-row">
           <span class="compare-hero-title"><?=t('progress')?>: </span>
           <span class="progress-chip"><?=round($fortschritt)?>%</span>
+          <small><?=count($antworten)?> / <?=$gesamt?><?php if($mode!=='full'): ?> · <?=htmlspecialchars(t('adaptive_'.$mode))?><?php endif; ?></small>
         </div>
         <div class="compare-hero-text"><?=t('comparison_question')?></div>
       </div>
@@ -159,6 +182,7 @@ include 'navbar.php';
             <div class="alert alert-info" style="font-size:1.15em;">
                 <b><?=t('instructions_title') ?? "Instruktionen"?></b><br>
                 <?=t('instructions_text') ?? ""?>
+                <?php if($mode!=='full'): ?><p class="small mt-2 mb-0"><?=htmlspecialchars(t('adaptive_instructions'))?></p><?php endif; ?>
             </div>
             <button class="btn btn-primary" name="instruktion_gelesen" value="1"><?=t('instruction_continue') ?? "Starten"?></button>
         </form>
@@ -193,14 +217,14 @@ include 'navbar.php';
         }
         ?>
         <div class="alert alert-danger mt-5">
-            <?=langf(t('compare_invalid_pairs'), 'compare.php?set='.urlencode($kartensetPfad).'&reset=1')?>
+            <?=langf(t('compare_invalid_pairs'), 'compare.php?set='.urlencode($kartensetPfad).$modeSuffix.'&reset=1')?>
         </div>
         </body></html>
         <?php exit;
     }
 
     $aktuellesPaar = $paare[0];
-    $show_left = rand(0,1) ? 'normal' : 'swapped';
+    $show_left = random_int(0,1) ? 'normal' : 'swapped';
     if($show_left === 'swapped') $aktuellesPaar = array_reverse($aktuellesPaar);
     $karte1 = $karten[$aktuellesPaar[0]];
     $karte2 = $karten[$aktuellesPaar[1]];

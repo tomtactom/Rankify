@@ -5,7 +5,10 @@ function rankifyPairCount($n) {
     return intdiv($n * max(0, $n - 1), 2) * RANKIFY_PAIR_REPETITIONS;
 }
 function rankifyEstimatedDuration($n, $lang = 'de') {
-    $seconds = rankifyPairCount($n) * RANKIFY_ESTIMATED_SECONDS_PER_PAIR;
+    return rankifyDurationForPairs(rankifyPairCount($n), $lang);
+}
+function rankifyDurationForPairs($pairs, $lang = 'de') {
+    $seconds = $pairs * RANKIFY_ESTIMATED_SECONDS_PER_PAIR;
     if ($seconds < 60) return $seconds . ($lang === 'de' ? ' Sek.' : ' sec');
     $minutes = (int)ceil($seconds / 60);
     if ($minutes < 60) return $minutes . ' min';

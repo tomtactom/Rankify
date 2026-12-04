@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__.'/inc/bootstrap.php';
 include 'inc/lang.php';
-require_once __DIR__.'/inc/duration.php';
+require_once __DIR__.'/inc/adaptive.php';
 
 // Kartensets finden (durchsuche alle Unterordner in data/)
 $verzeichnisse = ['punkte', 'thurstone', 'bradleyterry'];
@@ -84,8 +84,20 @@ include 'navbar.php';
                 <div class="rankify-duration">
                     <?=htmlspecialchars(t('estimated_duration'))?>: <?=htmlspecialchars(rankifyEstimatedDuration($set['card_count'], getLanguage()))?>
                 </div>
-                <a href="compare.php?set=<?=urlencode($set['modell'].'/'.$set['filename'])?>" class="btn btn-primary btn-cardset">
-                    <?=t('progress')?>
+                <?php $setUrl='compare.php?set='.urlencode($set['modell'].'/'.$set['filename']); ?>
+                <?php if(rankifyAdaptiveSupported($set['card_count'])): ?>
+                    <div class="rankify-mode-list mt-3">
+                    <?php foreach(['quick','balanced','precise','top10'] as $mode): ?>
+                        <a class="btn <?=$mode==='balanced'?'btn-primary':'btn-outline-primary'?> rankify-mode-link" href="<?=htmlspecialchars($setUrl.rankifyModeSuffix($mode))?>">
+                            <span><?=htmlspecialchars(t('adaptive_'.$mode))?></span>
+                            <small><?=htmlspecialchars(rankifyDurationForPairs(rankifyAdaptiveBudget($set['card_count'],$mode),getLanguage()))?></small>
+                        </a>
+                    <?php endforeach; ?>
+                    </div>
+                    <small class="d-block mt-2"><?=htmlspecialchars(t('adaptive_model_note'))?></small>
+                <?php endif; ?>
+                <a href="<?=htmlspecialchars($setUrl)?>" class="btn btn-outline-secondary btn-cardset">
+                    <?=htmlspecialchars(t('adaptive_full'))?>
                 </a>
             </div>
         <?php endforeach; ?>

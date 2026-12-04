@@ -35,8 +35,20 @@ The overview estimates total time from the actual unique card count and
 breaks can increase the actual duration.
 
 The comparison sequence is unchanged: all unique pairs are compared once.
-Adaptive pair selection and uncertainty estimates are not implemented by
-this scoring fix.
+The full mode remains available. The overview also offers adaptive
+Bradley–Terry modes for sets of 2–150 cards, regardless of the directory:
+quick (2n), balanced (5n), detailed (10n), and top 10 (4n), capped at
+n(n−1)/2 unique pairs. The initial randomized cycle connects all cards;
+afterwards each answer updates a Gaussian-prior BT MAP estimate and a
+Laplace covariance (inverse Hessian). The next unused pair maximizes
+approximate D-optimal information gain weighted by marginal pair-order
+entropy. Top 10 adds a heuristic weight near the estimated cutoff.
+These are fixed comparison budgets, not validated precision guarantees.
+Scores are MAP mean win probabilities. Approximate marginal rank intervals
+and top-10 probabilities use 400 joint Gaussian draws; JSON includes these.
+Separate mode-specific sessions and norm keys preserve complete rankings.
+No joint rank entropy or accuracy-based stopping guarantee is implemented.
+Run php tests/adaptive_test.php for adaptive regression checks.
 
 Run the standalone regression checks with:
 

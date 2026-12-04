@@ -857,3 +857,5 @@ body.theme-dark .account-btn img { border-color: #4a5f85; background: #273050; }
     .rankify-choice-grid .rankify-choice { min-height:118px; }
 }
 @media (prefers-reduced-motion:reduce) { .rankify-choice-grid .rankify-choice { transition:none; transform:none; } }
+
+.rankify-mode-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.rankify-mode-link{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:54px;white-space:normal}.rankify-mode-link small{font-size:.78rem;opacity:.85}

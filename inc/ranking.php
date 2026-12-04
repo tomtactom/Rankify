@@ -10,10 +10,13 @@ function rankifyScoreVersion($method, $responseMode = 'legacy') {
 }
 function rankifyHistoryVersion($entry) {
     $version = $entry['score_version'] ?? '';
-    return in_array($version, ['points-v1','ordinal-v1','points-binary-v1','binary-v1'], true) ? $version : 'points-v1';
+    return in_array($version, ['points-v1','ordinal-v1','points-binary-v1','binary-v1','adaptive-bt-v1-quick','adaptive-bt-v1-balanced','adaptive-bt-v1-precise','adaptive-bt-v1-top10'], true) ? $version : 'points-v1';
 }
 function rankifyIsProbability($version) {
-    return in_array($version, ['ordinal-v1','binary-v1'], true);
+    return in_array($version, ['ordinal-v1','binary-v1'], true) || rankifyIsAdaptiveVersion($version);
+}
+function rankifyIsAdaptiveVersion($version) {
+    return is_string($version) && in_array($version,['adaptive-bt-v1-quick','adaptive-bt-v1-balanced','adaptive-bt-v1-precise','adaptive-bt-v1-top10'],true);
 }
 function rankifyScoreLabel($version, $lang) {
     return rankifyIsProbability($version) ? '%' : ($lang === 'de' ? ' Punkte' : ' points');

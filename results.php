@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__.'/inc/bootstrap.php';
-require_once __DIR__.'/inc/ranking.php';
+require_once __DIR__.'/inc/adaptive.php';
+$mode=rankifyAdaptiveMode($_GET['mode']??'full');
+$modeSuffix=rankifyModeSuffix($mode);
 if (isset($_GET['export_json']) && !headers_sent()) {
     include 'inc/validate.php';
     $kartensetPfad = validate_set_path($_GET['set'] ?? '');
@@ -13,7 +15,7 @@ if (isset($_GET['export_json']) && !headers_sent()) {
     include 'inc/session_handler.php';
     include 'inc/vergleichslogik.php';
 
-    $progress = loadProgress($kartensetPfad);
+    $progress = loadProgress(rankifySessionKey($kartensetPfad,$mode));
     $antworten = isset($progress['antworten']) && is_array($progress['antworten']) ? $progress['antworten'] : [];
 
     if (!$kartensetPfad || !file_exists('data/'.$kartensetPfad)) {
@@ -28,9 +30,18 @@ if (isset($_GET['export_json']) && !headers_sent()) {
         $karten[$zeile[0]] = ['id'=>$zeile[0],'title'=>$zeile[1],'subtitle'=>$zeile[2]];
     }
     $ids = array_keys($karten);
-    $method = rankifyMethod($kartensetPfad);
-    $scoreVersion = rankifyScoreVersion($method, $progress['response_mode'] ?? 'legacy');
-    $scores = rankifyScores($ids, $antworten, $method, $progress['response_mode'] ?? 'legacy');
+    $method = $mode === 'full' ? rankifyMethod($kartensetPfad) : 'bradleyterry';
+    $scoreVersion = $mode === 'full' ? rankifyScoreVersion($method, $progress['response_mode'] ?? 'legacy') : rankifyAdaptiveVersion($mode);
+    $adaptiveSummary = null;
+    if ($mode !== 'full') {
+        if (!rankifyAdaptiveSupported(count($ids)) || !empty($progress['paare']) ||
+            count($antworten) !== (int)($progress['budget'] ?? -1) ||
+            ($progress['card_fingerprint'] ?? '') !== hash('sha256', serialize($karten))) {
+            http_response_code(409); exit('Adaptive session incomplete or card set changed.');
+        }
+        $adaptiveSummary = rankifyAdaptiveSummary($ids,$antworten);
+    }
+    $scores = $adaptiveSummary !== null ? $adaptiveSummary['scores'] : rankifyScores($ids, $antworten, $method, $progress['response_mode'] ?? 'legacy');
 
     header('Content-Type: application/json');
     header('Content-Disposition: attachment; filename="rankifmy_results.json"');
@@ -39,6 +50,8 @@ if (isset($_GET['export_json']) && !headers_sent()) {
         'scores' => $scores,
         'method' => $method,
         'score_version' => $scoreVersion,
+        'comparison_mode' => $mode,
+        'adaptive_uncertainty' => $adaptiveSummary === null ? null : array_diff_key($adaptiveSummary,['scores'=>true]),
         'score_unit' => rankifyIsProbability($scoreVersion) ? 'mean_win_probability_percent' : 'points',
         'antworten' => $antworten,
         'zeitpunkt' => date('c'),
@@ -78,7 +91,7 @@ function getDemographicCookie() {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') csrf_check();
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['skip_demografie'])) {
     $_SESSION['demografie_skipped'] = true;
-    header("Location: results.php?set=" . urlencode($kartensetPfad));
+    header("Location: results.php?set=" . urlencode($kartensetPfad) . $modeSuffix);
     exit;
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['demografie'])) {
     csrf_check();
@@ -101,7 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['skip_demografie'])) {
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
-    header("Location: results.php?set=" . urlencode($kartensetPfad));
+    header("Location: results.php?set=" . urlencode($kartensetPfad) . $modeSuffix);
     exit;
 }
 
@@ -156,12 +169,12 @@ if (!hasDemographicCookie() && empty($_SESSION['demografie_skipped'])) {
 // ======================
 
 // Fortschritt laden
-$progress = loadProgress($kartensetPfad);
+$progress = loadProgress(rankifySessionKey($kartensetPfad,$mode));
 $antworten = isset($progress['antworten']) && is_array($progress['antworten']) ? $progress['antworten'] : [];
 $paare = isset($progress['paare']) && is_array($progress['paare']) ? $progress['paare'] : null;
 
 if (empty($antworten) || !is_array($paare) || !empty($paare)) {
-    header("Location: compare.php?set=" . urlencode($kartensetPfad));
+    header("Location: compare.php?set=" . urlencode($kartensetPfad) . $modeSuffix);
     exit;
 }
 
@@ -202,9 +215,18 @@ if (count($ids) < 2) {
 }
 
 // Shared model-specific scoring
-$method = rankifyMethod($kartensetPfad);
-$scoreVersion = rankifyScoreVersion($method, $progress['response_mode'] ?? 'legacy');
-$scores = rankifyScores($ids, $antworten, $method, $progress['response_mode'] ?? 'legacy');
+$method = $mode === 'full' ? rankifyMethod($kartensetPfad) : 'bradleyterry';
+$scoreVersion = $mode === 'full' ? rankifyScoreVersion($method, $progress['response_mode'] ?? 'legacy') : rankifyAdaptiveVersion($mode);
+$adaptiveSummary = null;
+if ($mode !== 'full') {
+    if (!rankifyAdaptiveSupported(count($ids)) || !empty($progress['paare']) ||
+        count($antworten) !== (int)($progress['budget'] ?? -1) ||
+        ($progress['card_fingerprint'] ?? '') !== hash('sha256', serialize($karten))) {
+        http_response_code(409); exit('Adaptive session incomplete or card set changed.');
+    }
+    $adaptiveSummary = rankifyAdaptiveSummary($ids,$antworten);
+}
+$scores = $adaptiveSummary !== null ? $adaptiveSummary['scores'] : rankifyScores($ids, $antworten, $method, $progress['response_mode'] ?? 'legacy');
 $maxScore = rankifyIsProbability($scoreVersion) ? 100 : max($scores);
 
 // Ergebnisse im Cookie speichern
@@ -213,7 +235,7 @@ if (!is_array($hist)) $hist = [];
 if (!isset($progress['history_saved_version']) || $progress['history_saved_version'] !== $scoreVersion) {
     $hist[] = ['time'=>date('c'),'set'=>$kartensetPfad,'scores'=>$scores,'method'=>$method,'score_version'=>$scoreVersion];
     $progress['history_saved_version'] = $scoreVersion;
-    saveProgress($kartensetPfad, $progress);
+    saveProgress(rankifySessionKey($kartensetPfad,$mode), $progress);
 }
 if (count($hist) > 10) $hist = array_slice($hist, -10);
 // Keep below browser cookie size limits including URL encoding.
@@ -238,7 +260,7 @@ if (is_array($paare) && empty($paare) && !empty($antworten) &&
         save_result_db($normPath, $scores, $demoData, $skippedDemo);
         $progress['saved_to_db'] = true;
         $progress['saved_score_version'] = $scoreVersion;
-        saveProgress($kartensetPfad, $progress);
+        saveProgress(rankifySessionKey($kartensetPfad,$mode), $progress);
     } catch (Throwable $e) {
         rankifyDiagnosticEvent('db_error', ['page'=>'results.php']);
     }
@@ -312,6 +334,9 @@ foreach($scores as $id => $score) {
 // Methoden-Namen/Literatur/Citation für beide Sprachen:
 $methodName_de = t('method_'.$method.'_de');
 $methodName_en = t('method_'.$method.'_en');
+if ($mode !== 'full') {
+    $methodName_de=t('adaptive_method_de'); $methodName_en=t('adaptive_method_en');
+}
 if ($scoreVersion === 'binary-v1' || $scoreVersion === 'points-binary-v1') {
     $methodName_de = t('method_binary_'.$method.'_de');
     $methodName_en = t('method_binary_'.$method.'_en');
@@ -363,6 +388,11 @@ if (rankifyIsProbability($scoreVersion)) {
     $fullAPA_en .= "\n\n" . t('ranking_model_score_note_en');
 }
 
+if ($adaptiveSummary !== null) {
+    $fullAPA_de .= "\n\n".t('adaptive_uncertainty_note_de');
+    $fullAPA_en .= "\n\n".t('adaptive_uncertainty_note_en');
+}
+
 // Welcher Output ist Default? → aus Cookie
 $cookieLang = isset($_COOKIE['lang']) ? $_COOKIE['lang'] : getLanguage();
 $apa_de_first = ($cookieLang === 'de');
@@ -390,6 +420,9 @@ include 'navbar.php';
       </div>
     </div>
 
+    <?php if ($adaptiveSummary !== null): ?>
+        <p class="text-muted small"><?=htmlspecialchars(t('adaptive_uncertainty_note'))?></p>
+    <?php endif; ?>
     <?php if (rankifyIsProbability($scoreVersion)): ?>
         <p class="text-muted small"><?=htmlspecialchars(t('ranking_model_score_note'))?></p>
     <?php endif; ?>
@@ -406,6 +439,9 @@ include 'navbar.php';
             <div class="rank-info">
                 <div class="rank-title"><?=htmlspecialchars($karte['title'])?></div>
                 <div class="rank-subtitle"><?=htmlspecialchars($karte['subtitle'])?></div>
+                <?php if ($adaptiveSummary !== null): $interval=$adaptiveSummary['rank_intervals'][$id]; ?>
+                    <small><?=htmlspecialchars(t('adaptive_rank_interval'))?>: <?=$interval['low']?>–<?=$interval['high']?><?php if($mode==='top10'): ?> · Top-<?=$adaptiveSummary['top_k']?>: <?=round(100*$interval['top_k_probability'])?> %<?php endif; ?></small>
+                <?php endif; ?>
                 <div class="rank-bar-bg mt-2 mb-2">
                     <div class="rank-bar" style="width:<?=$barWidth?>%; background:linear-gradient(90deg,#28d7ae 0%,#82d9f7 100%)"></div>
                 </div>
@@ -442,9 +478,9 @@ include 'navbar.php';
 
     <!-- BUTTONS -->
     <div class="results-btns">
-        <a href="compare.php?set=<?=urlencode($kartensetPfad)?>&reset=1" class="btn reset-btn"><?=t('restart_set') ?: "Set neu starten"?></a>
+        <a href="compare.php?set=<?=urlencode($kartensetPfad)?><?=$modeSuffix?>&reset=1" class="btn reset-btn"><?=t('restart_set') ?: "Set neu starten"?></a>
         <a href="index.php" class="btn btn-secondary"><?=t('back_to_sets') ?: "Zurück zur Übersicht"?></a>
-        <a href="results.php?set=<?=urlencode($kartensetPfad)?>&export_json=1" class="btn btn-info"><?=t('export_results') ?: "Ergebnisse exportieren"?></a>
+        <a href="results.php?set=<?=urlencode($kartensetPfad)?><?=$modeSuffix?>&export_json=1" class="btn btn-info"><?=t('export_results') ?: "Ergebnisse exportieren"?></a>
     </div>
 
     <!-- APA/Copy Output -->

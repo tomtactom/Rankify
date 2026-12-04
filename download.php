@@ -30,7 +30,7 @@ $generated = isset($entry['time']) ? strtotime($entry['time']) : time();
 $scores = $entry['scores'];
 // Old history entries were scored with points regardless of their directory.
 $scoreVersion = rankifyHistoryVersion($entry);
-$method = rankifyIsProbability($scoreVersion) ? rankifyMethod($set) : 'punkte';
+$method = rankifyIsAdaptiveVersion($scoreVersion) ? 'bradleyterry' : (rankifyIsProbability($scoreVersion) ? rankifyMethod($set) : 'punkte');
 $file = __DIR__.'/data/'.$set;
 if (!file_exists($file)) {
     http_response_code(404);
