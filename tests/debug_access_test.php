@@ -5,15 +5,18 @@ function verifyDebug($condition, $message) {
 }
 putenv('RANKIFY_DEBUG_PASSWORD');
 putenv('RANKIFY_DEBUG_ALLOWED_IPS');
-verifyDebug(rankifyDiagnosticPassword()==='startt','default password');
-verifyDebug(!rankifyDiagnosticEnabled(),'safe public default');
-verifyDebug(!rankifyDiagnosticAccessAllowed('192.0.2.1'),'default denied');
+verifyDebug(rankifyDiagnosticReadPassword(__DIR__.'/../settings.php.bak')==='startt','backup default');
+verifyDebug(rankifyDiagnosticAccessAllowed('192.0.2.1'),'no optional allowlist');
+putenv('RANKIFY_DEBUG_PASSWORD=example-test-secret-123');
+verifyDebug(rankifyDiagnosticPassword()==='example-test-secret-123','environment override');
+verifyDebug(rankifyDiagnosticEnabled(),'configured password enables');
 putenv('RANKIFY_DEBUG_ALLOWED_IPS=192.0.2.1,2001:db8::1,invalid');
-verifyDebug(rankifyDiagnosticEnabled(),'allowlist enables');
 verifyDebug(rankifyDiagnosticAccessAllowed('192.0.2.1'),'trusted client');
 verifyDebug(!rankifyDiagnosticAccessAllowed('192.0.2.2'),'untrusted client');
-putenv('RANKIFY_DEBUG_PASSWORD=example-test-secret-123');
-verifyDebug(!rankifyDiagnosticAccessAllowed('192.0.2.2'),'allowlist still applied');
-putenv('RANKIFY_DEBUG_ALLOWED_IPS');
-verifyDebug(rankifyDiagnosticAccessAllowed('192.0.2.2'),'strong password mode');
+putenv('RANKIFY_DEBUG_ALLOWED_IPS=invalid');
+verifyDebug(!rankifyDiagnosticAccessAllowed('192.0.2.1'),'invalid allowlist fails closed');
+verifyDebug(rankifyDiagnosticCredentials(['PHP_AUTH_USER'=>'debug','PHP_AUTH_PW'=>'test'])===['debug','test'],'native basic auth');
+verifyDebug(rankifyDiagnosticCredentials(['HTTP_AUTHORIZATION'=>'Basic '.base64_encode('debug:test:123')])===['debug','test:123'],'FastCGI basic auth');
+verifyDebug(rankifyDiagnosticCredentials(['REDIRECT_HTTP_AUTHORIZATION'=>'Basic '.base64_encode('debug:test')])===['debug','test'],'redirected auth');
+verifyDebug(rankifyDiagnosticCredentials(['HTTP_AUTHORIZATION'=>'Basic invalid'])===['',''],'malformed auth');
 echo "Debug access checks passed.\n";

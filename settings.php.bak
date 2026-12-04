@@ -2,4 +2,6 @@
 $ADMIN_EMAIL = 'admin@example.com';
 $ADMIN_NAME = 'Site Admin';
 $ADMIN_ADDRESS = 'Example Street 1, 12345 Sampletown';
+// Public development default; override in the server-local settings.php for production.
+$ADMIN_PASSWORD = 'startt';
 ?>

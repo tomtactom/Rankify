@@ -1,12 +1,22 @@
 <?php
 // Operational telemetry only: never record request URLs, headers, user data,
 // exception messages, stack traces, session contents, or credentials.
+// Read settings in an isolated scope. The local settings.php can override
+// the tracked backup template without changing unrelated configuration.
+function rankifyDiagnosticReadPassword($path) {
+    if (!is_file($path) || !is_readable($path)) return null;
+    $ADMIN_PASSWORD = null;
+    require $path;
+    return is_string($ADMIN_PASSWORD) ? $ADMIN_PASSWORD : null;
+}
 function rankifyDiagnosticPassword() {
     $password = getenv('RANKIFY_DEBUG_PASSWORD');
-    return is_string($password) && $password !== '' ? $password : 'startt';
+    if (is_string($password) && $password !== '') return $password;
+    $local = rankifyDiagnosticReadPassword(__DIR__.'/../settings.php');
+    if ($local !== null) return $local;
+    return rankifyDiagnosticReadPassword(__DIR__.'/../settings.php.bak') ?? '';
 }
-// A publicly documented default password is not sufficient authentication
-// on an Internet-facing installation. Restrict it to explicit trusted IPs.
+// Optional allowlist: exact client IPs, not arbitrary forwarded headers.
 function rankifyDiagnosticAllowedIps() {
     $value = getenv('RANKIFY_DEBUG_ALLOWED_IPS');
     if (!is_string($value)) return [];
@@ -15,12 +25,23 @@ function rankifyDiagnosticAllowedIps() {
     }));
 }
 function rankifyDiagnosticEnabled() {
-    return strlen(rankifyDiagnosticPassword()) >= 16 || count(rankifyDiagnosticAllowedIps()) > 0;
+    return rankifyDiagnosticPassword() !== '';
 }
 function rankifyDiagnosticAccessAllowed($remoteIp) {
-    $ips = rankifyDiagnosticAllowedIps();
-    if ($ips) return in_array($remoteIp, $ips, true);
-    return strlen(rankifyDiagnosticPassword()) >= 16;
+    $configured = getenv('RANKIFY_DEBUG_ALLOWED_IPS');
+    if (!is_string($configured) || trim($configured) === '') return true;
+    return in_array($remoteIp, rankifyDiagnosticAllowedIps(), true);
+}
+function rankifyDiagnosticCredentials(array $server) {
+    if (isset($server['PHP_AUTH_USER'], $server['PHP_AUTH_PW'])) {
+        return [(string)$server['PHP_AUTH_USER'], (string)$server['PHP_AUTH_PW']];
+    }
+    // CGI/FastCGI may expose Basic credentials via Authorization instead.
+    $header = $server['HTTP_AUTHORIZATION'] ?? $server['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+    if (!is_string($header) || !preg_match('/^Basic\s+([A-Za-z0-9+\/=]+)$/iD', $header, $match)) return ['', ''];
+    $decoded = base64_decode($match[1], true);
+    if ($decoded === false || strpos($decoded, ':') === false) return ['', ''];
+    return explode(':', $decoded, 2);
 }
 function rankifyDiagnosticPath() {
     return __DIR__ . '/../logs/diagnostics.log';

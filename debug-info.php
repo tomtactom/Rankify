@@ -7,13 +7,22 @@ header('X-Robots-Tag: noindex, nofollow');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
-if (!rankifyDiagnosticEnabled() || !rankifyDiagnosticAccessAllowed($_SERVER['REMOTE_ADDR'] ?? '') || empty($_SERVER['HTTPS']) || strtolower((string)$_SERVER['HTTPS']) === 'off') {
-    http_response_code(404);
-    exit('Not found');
+if (!rankifyDiagnosticEnabled()) {
+    http_response_code(503);
+    exit('Diagnostics disabled: configure ADMIN_PASSWORD in settings.php or settings.php.bak.');
+}
+if (!rankifyDiagnosticAccessAllowed($_SERVER['REMOTE_ADDR'] ?? '')) {
+    http_response_code(403);
+    exit('Diagnostics access restricted by the configured IP allowlist.');
+}
+if (empty($_SERVER['HTTPS']) || strtolower((string)$_SERVER['HTTPS']) === 'off') {
+    http_response_code(403);
+    exit('Diagnostics requires HTTPS. Check the webserver HTTPS configuration.');
 }
 // HTTP Basic over HTTPS only. Never accept passwords via GET or store in logs.
-if (!hash_equals('debug', (string)($_SERVER['PHP_AUTH_USER'] ?? '')) ||
-    !hash_equals(rankifyDiagnosticPassword(), (string)($_SERVER['PHP_AUTH_PW'] ?? ''))) {
+[$debugUser, $debugPassword] = rankifyDiagnosticCredentials($_SERVER);
+if (!hash_equals('debug', $debugUser) ||
+    !hash_equals(rankifyDiagnosticPassword(), $debugPassword)) {
     header('WWW-Authenticate: Basic realm="Rankify diagnostics", charset="UTF-8"');
     http_response_code(401);
     exit('Authentication required');

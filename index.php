@@ -67,39 +67,44 @@ include 'navbar.php';
 
     <h1 class="mb-4"><?=t('sets_overview')?></h1>
     <p class="lead"><?=t('index_intro')?></p>
+    <p class="rankify-overview-note"><?=htmlspecialchars(t('overview_modes_note'))?></p>
 
     <?php if(empty($kartensets)): ?>
         <div class="alert alert-warning"><?=t('error_no_set')?></div>
     <?php else: ?>
         <div class="cardset-list mb-4">
         <?php foreach($kartensets as $set): ?>
-            <div class="cardset">
-                <div class="cardset-title"><?=htmlspecialchars($set['displayname'])?></div>
-                <div class="cardset-meta mb-2">
-                    <span class="modell-badge"><?=ucfirst($set['modell'])?></span>
-                    <?php if($set['langcode']): ?>
-                        <span class="lang-badge"><?=strtoupper($set['langcode'])?></span>
-                    <?php endif; ?>
-                </div>
-                <div class="rankify-duration">
-                    <?=htmlspecialchars(t('estimated_duration'))?>: <?=htmlspecialchars(rankifyEstimatedDuration($set['card_count'], getLanguage()))?>
-                </div>
-                <?php $setUrl='compare.php?set='.urlencode($set['modell'].'/'.$set['filename']); ?>
-                <?php if(rankifyAdaptiveSupported($set['card_count'])): ?>
-                    <div class="rankify-mode-list mt-3">
-                    <?php foreach(['quick','balanced','precise','top10'] as $mode): ?>
-                        <a class="btn <?=$mode==='balanced'?'btn-primary':'btn-outline-primary'?> rankify-mode-link" href="<?=htmlspecialchars($setUrl.rankifyModeSuffix($mode))?>">
-                            <span><?=htmlspecialchars(t('adaptive_'.$mode))?></span>
-                            <small><?=htmlspecialchars(rankifyDurationForPairs(rankifyAdaptiveBudget($set['card_count'],$mode),getLanguage()))?></small>
+            <?php
+                $setUrl='compare.php?set='.urlencode($set['modell'].'/'.$set['filename']);
+                $supportsAdaptive=rankifyAdaptiveSupported($set['card_count']);
+                $modes=$supportsAdaptive ? ['quick','balanced','precise','top10','full'] : ['full'];
+                $modelLabels=['punkte'=>t('overview_points'),'bradleyterry'=>'Bradley–Terry','thurstone'=>'Thurstone'];
+            ?>
+            <article class="cardset rankify-overview-card">
+                <header class="rankify-set-header">
+                    <div class="cardset-title"><?=htmlspecialchars($set['displayname'])?></div>
+                    <div class="cardset-meta">
+                        <span class="modell-badge"><?=htmlspecialchars($modelLabels[$set['modell']])?></span>
+                        <?php if($set['langcode']): ?><span class="lang-badge"><?=htmlspecialchars(strtoupper($set['langcode']))?></span><?php endif; ?>
+                        <span class="rankify-set-count"><?=intval($set['card_count'])?> <?=htmlspecialchars(t('overview_cards'))?></span>
+                    </div>
+                </header>
+                <div class="rankify-set-options">
+                    <div class="rankify-options-heading"><span><?=htmlspecialchars(t('overview_mode'))?></span><span><?=htmlspecialchars(t('overview_time'))?></span></div>
+                    <div class="rankify-mode-list">
+                    <?php foreach($modes as $mode):
+                        $label=$mode==='full'?t('overview_full'):t('adaptive_'.$mode);
+                        $duration=rankifyDurationForPairs(rankifyAdaptiveBudget($set['card_count'],$mode),getLanguage());
+                    ?>
+                        <a class="rankify-mode-link rankify-mode-<?=htmlspecialchars($mode)?>" href="<?=htmlspecialchars($setUrl.rankifyModeSuffix($mode))?>">
+                            <span class="rankify-mode-name"><?=htmlspecialchars($label)?></span>
+                            <span class="rankify-mode-time"><?=htmlspecialchars($duration)?></span>
+                            <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </a>
                     <?php endforeach; ?>
                     </div>
-                    <small class="d-block mt-2"><?=htmlspecialchars(t('adaptive_model_note'))?></small>
-                <?php endif; ?>
-                <a href="<?=htmlspecialchars($setUrl)?>" class="btn btn-outline-secondary btn-cardset">
-                    <?=htmlspecialchars(t('adaptive_full'))?>
-                </a>
-            </div>
+                </div>
+            </article>
         <?php endforeach; ?>
         </div>
 <?php endif; ?>

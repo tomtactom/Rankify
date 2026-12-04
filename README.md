@@ -88,17 +88,20 @@ Demo generation is CLI-only. Do not expose this script over HTTP.
 
 ## Live diagnostics (administrator only)
 
-The default diagnostics password is `startt` and the username is
-`debug`. Because the default is public and weak, remote access with it
-requires an explicit comma-separated IP allowlist in
-`RANKIFY_DEBUG_ALLOWED_IPS` (exact trusted client IPv4/IPv6 addresses).
-Without an allowlist or a strong password the endpoint returns HTTP 404.
-Alternatively set a unique `RANKIFY_DEBUG_PASSWORD` of at least 16 characters.
-If both variables are configured, the allowlist also restricts access
-with the strong password. Use HTTPS. Never trust a reverse proxy address
-as a client allowlist entry: configure trusted client IP restoration
-in the webserver first. No URL passwords or forwarded headers are accepted
-by the application. Do not commit any private password or client IP.
+The diagnostic username is `debug`. The plaintext `$ADMIN_PASSWORD`
+in `settings.php.bak` contains the public development default `startt`.
+A server-local `settings.php` may override it, or set
+`RANKIFY_DEBUG_PASSWORD` in the environment (highest priority).
+For a public deployment, replace the known default with a unique strong
+password in the untracked local configuration; the public template is
+not secure authentication by itself. A local empty password disables
+diagnostics. An optional exact client IP allowlist is configured with
+`RANKIFY_DEBUG_ALLOWED_IPS` (comma-separated); an invalid nonempty list
+denies access. HTTPS is required. No URL passwords or arbitrary
+forwarded IP/HTTPS headers are accepted. Authentication errors return
+401; disabled configuration returns 503; HTTPS/IP restrictions return
+403 with a reason. If PHP-FPM does not receive Authorization, configure
+the hosting webserver to pass the header through.
 
 The page refreshes every three seconds, checks PHP, extensions, SQLite,
 directories and CSV sets, and shows the latest 100 technical events.
@@ -106,7 +109,7 @@ Telemetry begins only when diagnostics are enabled. It excludes user
 identifiers, request parameters, credentials, raw PHP messages and traces.
 The diagnostics file is bounded to approximately 1 MiB, with locked writes.
 For full error messages, consult the hosting provider's protected PHP log.
-Remove both environment variables to disable access and collection again.
+Set the local $ADMIN_PASSWORD to an empty string and remove any environment password override to disable access and collection.
 
 Apache 2.4 access rules protect data, logs and internal configuration.
 Verify that .htaccess overrides are enabled and honored by the hosting

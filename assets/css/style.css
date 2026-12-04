@@ -858,4 +858,88 @@ body.theme-dark .account-btn img { border-color: #4a5f85; background: #273050; }
 }
 @media (prefers-reduced-motion:reduce) { .rankify-choice-grid .rankify-choice { transition:none; transform:none; } }
 
-.rankify-mode-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.rankify-mode-link{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:54px;white-space:normal}.rankify-mode-link small{font-size:.78rem;opacity:.85}
+
+/* Overview: keep the original grid, card padding and breakpoints.
+   Use one quiet, aligned action list instead of a matrix of buttons. */
+.rankify-overview-note {
+    font-size: .83rem;
+    color: #64728c;
+    line-height: 1.5;
+    margin: -.25rem 0 1.15rem;
+}
+.rankify-overview-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    --mode-text: #34425e;
+    --mode-muted: #63718a;
+    --mode-line: #e8edf5;
+    --mode-accent: #3058ad;
+    --mode-highlight: #eef3ff;
+    --mode-hover: #f3f6fb;
+}
+.rankify-overview-card:hover { transform: none; }
+.rankify-overview-card .cardset-title {
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.rankify-overview-card .cardset-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .3rem;
+    margin: .45rem 0 .85rem !important;
+    font-size: .8rem;
+}
+.rankify-overview-card .modell-badge,
+.rankify-overview-card .lang-badge {
+    margin: 0;
+    padding: .23em .6em;
+    font-size: .92em;
+}
+.rankify-set-count { color: var(--mode-muted); font-size: .9em; }
+.rankify-set-options { margin-top: auto; }
+.rankify-options-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--mode-muted);
+    font-size: .73rem;
+    font-weight: 500;
+    padding: 0 1.25rem .4rem .55rem;
+}
+.rankify-mode-list { display: flex; flex-direction: column; }
+.rankify-mode-link {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto 13px;
+    align-items: center;
+    gap: .4rem;
+    min-height: 40px;
+    padding: .48rem .52rem;
+    border-bottom: 1px solid var(--mode-line);
+    text-decoration: none;
+    color: var(--mode-text);
+    font-size: .87rem;
+    line-height: 1.2;
+    border-radius: 0;
+    transition: background .15s, color .15s;
+}
+.rankify-mode-name { min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.rankify-mode-time { color: var(--mode-muted); white-space: nowrap; font-size: .79rem; font-variant-numeric: tabular-nums; }
+.rankify-mode-link svg { color: var(--mode-muted); }
+.rankify-mode-link:hover { background: var(--mode-hover); color: var(--mode-accent); text-decoration: none; }
+.rankify-mode-link:focus-visible { outline: 2px solid var(--mode-accent); outline-offset: 1px; border-radius: 6px; position: relative; z-index: 1; }
+.rankify-mode-balanced { background: var(--mode-highlight); border-bottom-color: transparent; border-radius: 7px; color: var(--mode-accent); }
+.rankify-mode-balanced .rankify-mode-name { font-weight: 650; }
+.rankify-mode-balanced .rankify-mode-time, .rankify-mode-balanced svg { color: var(--mode-accent); }
+.rankify-mode-full { margin-top: .15rem; border-bottom: none; color: var(--mode-muted); }
+body.theme-dark .rankify-overview-card, [data-theme="dark"] .rankify-overview-card {
+    --mode-text: #e6eaff; --mode-muted: #aab8d5; --mode-line: #3a465e;
+    --mode-accent: #c4d5ff; --mode-highlight: #303e63; --mode-hover: #34425b;
+}
+body.theme-dark .rankify-overview-note, [data-theme="dark"] .rankify-overview-note { color: #aab8d5; }
+body.theme-rainbow .rankify-overview-card, [data-theme="rainbow"] .rankify-overview-card {
+    --mode-accent: #8d176e; --mode-highlight: #fae9f6; --mode-hover: #f9f0fa;
+}
+@media (pointer:coarse) { .rankify-mode-link { min-height: 44px; } }
+@media (prefers-reduced-motion:reduce) { .rankify-mode-link { transition: none; } }
