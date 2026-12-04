@@ -17,13 +17,13 @@
   <meta http-equiv="Content-Language" content="<?=getLanguage()?>">
 
   <!-- SEO: Canonical, Language (für Mehrsprachigkeit) -->
-  <link rel="canonical" href="<?=BASE_URL?><?=htmlspecialchars($_SERVER['REQUEST_URI'])?>">
+  <link rel="canonical" href="<?=BASE_URL?><?=htmlspecialchars(parse_url($_SERVER['REQUEST_URI']??'/',PHP_URL_PATH)??'/',ENT_QUOTES)?>">
 
   <!-- Open Graph / Facebook / LinkedIn -->
   <meta property="og:title" content="<?=t('meta_og_title')?>">
   <meta property="og:description" content="<?=t('meta_og_description')?>">
   <meta property="og:image" content="<?=BASE_URL?>/assets/img/rankifmy-logo.png">
-  <meta property="og:url" content="<?=BASE_URL?><?=htmlspecialchars($_SERVER['REQUEST_URI'])?>">
+  <meta property="og:url" content="<?=BASE_URL?><?=htmlspecialchars(parse_url($_SERVER['REQUEST_URI']??'/',PHP_URL_PATH)??'/',ENT_QUOTES)?>">
   <meta property="og:type" content="website">
 
   <!-- Twitter Card -->
@@ -58,15 +58,8 @@
   <link rel="icon" type="image/png" sizes="96x96" href="/assets/fav/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/fav/favicon-16x16.png">
 
-  <!-- Preconnects und Prefetch für Performance -->
-  <link rel="dns-prefetch" href="//fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-  <!-- CSS & JS -->
-  <!-- Bootstrap 5.3.3 CSS -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <!-- Bootstrap 5.3.3 JS + Popper -->
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <link href="assets/css/bootstrap.min.css" rel="stylesheet">
+  <script src="assets/js/bootstrap.bundle.min.js"></script>
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="/assets/js/theme.js"></script>
   <script src="/assets/js/lang.js"></script>
@@ -105,10 +98,10 @@
             <li class="nav-item">
                 <a class="nav-link" href="index.php"><?=t('sets_overview') ?? 'Übersicht'?></a>
             </li>
-            <li class="nav-item d-none d-md-inline">
+            <li class="nav-item">
                 <a class="nav-link" href="faq.php"><?=t('faq')?></a>
             </li>
-            <li class="nav-item d-none d-md-inline">
+            <li class="nav-item">
                 <a class="nav-link" href="contact.php"><?=t('contact')?></a>
             </li>
             <?php if(isset($background_audio) && $background_audio == true) { ?>

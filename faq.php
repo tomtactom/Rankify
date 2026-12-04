@@ -1,74 +1,19 @@
-<?php
-require_once __DIR__.'/inc/bootstrap.php';
-include 'inc/lang.php';
-include 'navbar.php';
-?>
-<div class="container py-4">
-  <h1><?=t('faq_title')?></h1>
-  <p class="lead"><?=t('faq_intro')?></p>
-  <div class="accordion" id="faqList">
-      <div class="accordion-item">
-        <h2 class="accordion-header" id="q1"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#a1"><?=t('faq_q1')?></button></h2>
-        <div id="a1" class="accordion-collapse collapse show" data-bs-parent="#faqList">
-          <div class="accordion-body"><?=t('faq_a1')?></div>
-        </div>
-      </div>
-      <div class="accordion-item">
-        <h2 class="accordion-header" id="q2"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a2"><?=t('faq_q2')?></button></h2>
-        <div id="a2" class="accordion-collapse collapse" data-bs-parent="#faqList">
-          <div class="accordion-body"><?=t('faq_a2')?></div>
-        </div>
-      </div>
-      <div class="accordion-item">
-        <h2 class="accordion-header" id="q3"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a3"><?=t('faq_q3')?></button></h2>
-        <div id="a3" class="accordion-collapse collapse" data-bs-parent="#faqList">
-          <div class="accordion-body"><?=t('faq_a3')?></div>
-        </div>
-      </div>
-      <div class="accordion-item">
-        <h2 class="accordion-header" id="q4"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a4"><?=t('faq_q4')?></button></h2>
-        <div id="a4" class="accordion-collapse collapse" data-bs-parent="#faqList">
-          <div class="accordion-body"><?=t('faq_a4')?></div>
-        </div>
-      </div>
-      <div class="accordion-item">
-        <h2 class="accordion-header" id="q5"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a5"><?=t('faq_q5')?></button></h2>
-        <div id="a5" class="accordion-collapse collapse" data-bs-parent="#faqList">
-          <div class="accordion-body"><?=t('faq_a5')?></div>
-        </div>
-      </div>
-      <div class="accordion-item">
-        <h2 class="accordion-header" id="q6"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a6"><?=t('faq_q6')?></button></h2>
-        <div id="a6" class="accordion-collapse collapse" data-bs-parent="#faqList">
-          <div class="accordion-body"><?=t('faq_a6')?></div>
-        </div>
-      </div>
-      <div class="accordion-item">
-        <h2 class="accordion-header" id="q7"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a7"><?=t('faq_q7')?></button></h2>
-        <div id="a7" class="accordion-collapse collapse" data-bs-parent="#faqList">
-          <div class="accordion-body"><?=t('faq_a7')?></div>
-        </div>
-      </div>
-      <div class="accordion-item">
-        <h2 class="accordion-header" id="q8"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a8"><?=t('faq_q8')?></button></h2>
-        <div id="a8" class="accordion-collapse collapse" data-bs-parent="#faqList">
-          <div class="accordion-body"><?=t('faq_a8')?></div>
-        </div>
-      </div>
-      <div class="accordion-item">
-        <h2 class="accordion-header" id="q9"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a9"><?=t('faq_q9')?></button></h2>
-        <div id="a9" class="accordion-collapse collapse" data-bs-parent="#faqList">
-          <div class="accordion-body"><?=t('faq_a9')?></div>
-        </div>
-      </div>
-      <div class="accordion-item">
-        <h2 class="accordion-header" id="q10"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a10"><?=t('faq_q10')?></button></h2>
-        <div id="a10" class="accordion-collapse collapse" data-bs-parent="#faqList">
-          <div class="accordion-body"><?=t('faq_a10')?></div>
-        </div>
-      </div>
-  </div>
-</div>
-<?php include 'footer.php'; ?>
-</body>
-</html>
+<?php require_once __DIR__.'/inc/bootstrap.php';include 'inc/lang.php';include 'navbar.php';
+$groups=[
+'Entdecken'=>[
+'Was kann ich mit Rankify herausfinden?'=>'Welche Werte, Ziele, Interessen oder anderen Präferenzen du innerhalb eines Kartensets relativ höher gewichtest. Das Ergebnis kann als Ausgangspunkt für Entscheidungen und persönliche Exploration dienen.',
+'Warum immer nur zwei Karten?'=>'Paarvergleiche machen konkrete Abwägungen sichtbar. Aus vielen einzelnen Entscheidungen entsteht eine geschätzte Reihenfolge.',
+'Was, wenn mir beide Karten gleich wichtig sind?'=>'Wähle die Karte, die dich in diesem Moment etwas stärker anspricht. Bei nahezu gleich wichtigen Karten ist eine spätere Veränderung der Rangfolge ganz natürlich.',
+'Kann sich mein Ergebnis verändern?'=>'Ja. Präferenzen hängen auch von Situation, Erfahrung und Zeit ab. Wiederholungen können Veränderungen sichtbar machen.'],
+'Methodik'=>[
+'Welchen Modus wähle ich?'=>'Schnell nutzt wenige Vergleiche, ausgewogen und präzise mehr. Der Top-Modus konzentriert sich auf die oberen Ränge. Vollständig erfasst alle vorgesehenen Paare; bei kleinen Sets können mehrere Modi denselben Umfang haben.',
+'Was bedeutet der Prozentwert?'=>'Bei Bradley–Terry und Thurstone ist er die mittlere modellbasierte Wahrscheinlichkeit, dass eine Karte im Vergleich zu den übrigen Karten bevorzugt wird. Er ist weder ein Anteil deiner Persönlichkeit noch ein Prozentrang.',
+'Wie sicher ist meine Rangfolge?'=>'Adaptive Modi zeigen modellbasierte Rangintervalle. Enge Abstände und überlappende Intervalle sprechen für vorsichtige Interpretation. Diese Intervalle sind keine empirisch validierten Messfehlerintervalle.',
+'Ist das ein psychologischer Test?'=>'Die Karten orientieren sich an wissenschaftlichen Konstrukten. Rankify ist ein exploratives Präferenzinstrument ohne diagnostische Validierung.',
+'Wie entstehen Vergleichswerte?'=>'Empirische Vergleichswerte sind von repräsentativen Normen zu unterscheiden. Die Stichprobe und der Berechnungsweg sind für die Interpretation wichtig.'],
+'Meine Ergebnisse'=>[
+'Wo bleiben meine Ergebnisse?'=>'Dein laufendes Ranking liegt in einer Server-Sitzung. Im Ergebnisbereich stehen Exportfunktionen zur Verfügung.',
+'Kann ich meine Daten löschen?'=>'Im Profil findest du Funktionen zur Verwaltung deiner gespeicherten Ergebnisse.',
+'Kann ich die Methode in einer Studie nutzen?'=>'Der Quellcode ist öffentlich. Prüfe für dein Vorhaben die Validität, Nutzungsrechte, Vergleichbarkeit und erforderliche Forschungsethik eigenständig.']];
+?><main class="container py-4"><header class="rf-panel"><p class="rf-kicker">Ein paar Entscheidungen, viele Perspektiven</p><h1>Was steckt hinter deinen Prioritäten?</h1><p class="lead">Antworten auf Fragen rund um Rankify, Paarvergleiche, Ergebnisse und deine Daten.</p><a class="btn btn-primary" href="index.php">Ein Kartenset ausprobieren</a></header>
+<?php foreach($groups as $title=>$questions): ?><section class="rf-panel"><h2><?=htmlspecialchars($title)?></h2><?php foreach($questions as $q=>$a): ?><details class="rf-faq"><summary><?=htmlspecialchars($q)?></summary><p><?=htmlspecialchars($a)?></p></details><?php endforeach; ?></section><?php endforeach; ?><p><a href="contact.php">Eine andere Frage stellen</a> · <a href="license.php">Wissenschaftliche Quellen entdecken</a></p></main><?php include 'footer.php'; ?></body></html>

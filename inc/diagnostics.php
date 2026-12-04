@@ -11,10 +11,11 @@ function rankifyDiagnosticReadPassword($path) {
 }
 function rankifyDiagnosticPassword() {
     $password = getenv('RANKIFY_DEBUG_PASSWORD');
-    if (is_string($password) && $password !== '') return $password;
+    if (is_string($password) && $password !== '') return $password === 'startt' ? '' : $password;
     $local = rankifyDiagnosticReadPassword(__DIR__.'/../settings.php');
-    if ($local !== null) return $local;
-    return rankifyDiagnosticReadPassword(__DIR__.'/../settings.php.bak') ?? '';
+    if ($local !== null && $local !== '') return $local === 'startt' ? '' : $local;
+    $backup=rankifyDiagnosticReadPassword(__DIR__.'/../settings.php.bak') ?? '';
+    return $backup === 'startt' ? '' : $backup;
 }
 // Optional allowlist: exact client IPs, not arbitrary forwarded headers.
 function rankifyDiagnosticAllowedIps() {

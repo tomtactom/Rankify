@@ -12,5 +12,5 @@ function send_email($to, $subject, $content) {
     $headers = "MIME-Version: 1.0\r\n";
     $headers .= "Content-type: text/html; charset=UTF-8\r\n";
     $headers .= "From: Rankify <{$ADMIN_EMAIL}>\r\n";
-    @mail($to, $subject, email_template($subject, $content), $headers);
+    return @mail($to, $subject, email_template($subject, $content), $headers);
 }

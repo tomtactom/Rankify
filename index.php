@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded", function() {
   var icon = document.getElementById('musicIcon');
 
   // Merke letzten Status im LocalStorage
-  var isMuted = localStorage.getItem('musicMuted') === 'true';
+  var isMuted = localStorage.getItem('musicMuted') !== 'false';
   if(audio) audio.muted = isMuted;
   if(icon) icon.textContent = isMuted ? "🔇" : "🔊";
 
@@ -57,7 +57,7 @@ document.addEventListener("DOMContentLoaded", function() {
   window.addEventListener('click', tryPlay);
 });
 </script>
-<audio id="bgmusic" src="assets/audio/background.mp3" autoplay loop></audio>
+<audio id="bgmusic" src="assets/audio/background.mp3" preload="none" loop></audio>
 <?php
 $background_audio = true; // Hiermit kann man den Mute-Button ausblenden (auf false)
 include 'navbar.php';
@@ -72,7 +72,8 @@ include 'navbar.php';
     <?php if(empty($kartensets)): ?>
         <div class="alert alert-warning"><?=t('error_no_set')?></div>
     <?php else: ?>
-        <div class="cardset-list mb-4">
+        <?php if(count($kartensets)>=8): ?><section class="rf-panel rf-filter"><div><label for="setSearch">Kartensets suchen / Search</label><input id="setSearch" type="search" class="form-control" placeholder="Werte, Arbeit, Emotionen …"></div><div><label for="setLanguage">Sprache / Language</label><select id="setLanguage" class="form-select"><option value="">Alle / All</option><option value="de">Deutsch</option><option value="en">English</option></select></div><div><label for="setSize">Umfang / Size</label><select id="setSize" class="form-select"><option value="">Alle / All</option><option value="short">2–8</option><option value="medium">9–20</option><option value="long">21+</option></select></div><p id="filterCount" class="small mb-0" aria-live="polite"></p></section><?php endif; ?>
+<div class="cardset-list mb-4">
         <?php foreach($kartensets as $set): ?>
             <?php
                 $setUrl='compare.php?set='.urlencode($set['modell'].'/'.$set['filename']);
@@ -80,7 +81,7 @@ include 'navbar.php';
                 $modes=$supportsAdaptive ? ['quick','balanced','precise','top10','full'] : ['full'];
                 $modelLabels=['punkte'=>t('overview_points'),'bradleyterry'=>'Bradley–Terry','thurstone'=>'Thurstone'];
             ?>
-            <article class="cardset rankify-overview-card">
+            <article class="cardset rankify-overview-card" data-name="<?=htmlspecialchars($set['displayname'],ENT_QUOTES)?>" data-lang="<?=htmlspecialchars($set['langcode'])?>" data-count="<?=$set['card_count']?>">
                 <header class="rankify-set-header">
                     <div class="cardset-title"><?=htmlspecialchars($set['displayname'])?></div>
                     <div class="cardset-meta">
@@ -110,6 +111,6 @@ include 'navbar.php';
 <?php endif; ?>
 
 </div>
-<?php include 'footer.php'; ?>
+<script src="assets/js/filter.js" defer></script><?php include 'footer.php'; ?>
 </body>
 </html>

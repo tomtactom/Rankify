@@ -6,7 +6,7 @@ header('Cache-Control: no-store, private, max-age=0');
 header('X-Robots-Tag: noindex, nofollow');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
-header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
 if (!rankifyDiagnosticEnabled()) {
     http_response_code(503);
     exit('Diagnostics disabled: configure ADMIN_PASSWORD in settings.php or settings.php.bak.');
@@ -15,17 +15,30 @@ if (!rankifyDiagnosticAccessAllowed($_SERVER['REMOTE_ADDR'] ?? '')) {
     http_response_code(403);
     exit('Diagnostics access restricted by the configured IP allowlist.');
 }
-if (empty($_SERVER['HTTPS']) || strtolower((string)$_SERVER['HTTPS']) === 'off') {
+if ((empty($_SERVER['HTTPS']) || strtolower((string)$_SERVER['HTTPS']) === 'off') && (int)($_SERVER['SERVER_PORT']??0)!==443) {
     http_response_code(403);
     exit('Diagnostics requires HTTPS. Check the webserver HTTPS configuration.');
 }
-// HTTP Basic over HTTPS only. Never accept passwords via GET or store in logs.
-[$debugUser, $debugPassword] = rankifyDiagnosticCredentials($_SERVER);
-if (!hash_equals('debug', $debugUser) ||
-    !hash_equals(rankifyDiagnosticPassword(), $debugPassword)) {
-    header('WWW-Authenticate: Basic realm="Rankify diagnostics", charset="UTF-8"');
+// Form authentication avoids lost Authorization headers on PHP-FPM/Plesk.
+require_once __DIR__.'/inc/csrf.php';
+$expected=hash('sha256',rankifyDiagnosticPassword());
+if($_SERVER['REQUEST_METHOD']==='POST') {
+    csrf_check();
+    if(isset($_POST['logout'])) { unset($_SESSION['rankify_debug_auth']); header('Location: debug-info.php');exit; }
+    $now=time(); $attempts=$_SESSION['rankify_debug_attempts']??[];
+    $attempts=array_values(array_filter($attempts,static function($t)use($now){return $t>$now-300;}));
+    if(count($attempts)>=5) { http_response_code(429);exit('Zu viele Versuche. Bitte später erneut versuchen.'); }
+    $u=$_POST['username']??'';$p=$_POST['password']??'';
+    if(is_string($u)&&is_string($p)&&hash_equals('debug',$u)&&hash_equals(rankifyDiagnosticPassword(),$p)) {
+        session_regenerate_id(true);$_SESSION['rankify_debug_auth']=['hash'=>$expected,'until'=>$now+1800];
+        unset($_SESSION['rankify_debug_attempts']);header('Location: debug-info.php');exit;
+    }
+    $attempts[]=$now;$_SESSION['rankify_debug_attempts']=$attempts;
+}
+$auth=$_SESSION['rankify_debug_auth']??[];
+if(($auth['until']??0)<time()||!hash_equals($expected,(string)($auth['hash']??''))) {
     http_response_code(401);
-    exit('Authentication required');
+    ?><!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rankify Diagnose</title><style>body{font:16px system-ui;max-width:420px;margin:10vh auto;padding:20px}input,button{display:block;width:100%;padding:12px;margin:8px 0 20px;box-sizing:border-box}</style><h1>Rankify Diagnose</h1><?php if($_SERVER['REQUEST_METHOD']==='POST'): ?><p role="alert">Zugangsdaten nicht akzeptiert.</p><?php endif; ?><form method="post" action="debug-info.php"><input type="hidden" name="csrf_token" value="<?=csrf_token()?>"><label>Benutzername<input name="username" autocomplete="username" value="debug" required></label><label>Passwort<input type="password" name="password" autocomplete="current-password" required></label><button>Anmelden</button></form></html><?php exit;
 }
 function de($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -97,7 +110,7 @@ $errors = count(array_filter($events, static function ($e) { return in_array($e[
 <style>
 :root{color-scheme:light dark}body{font:15px/1.5 system-ui,sans-serif;max-width:1150px;margin:32px auto;padding:0 18px}h1{font-size:28px;margin-bottom:4px}h2{font-size:19px;margin-top:30px}p{color:gray}table{border-collapse:collapse;width:100%;margin-bottom:20px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #8885;overflow-wrap:anywhere}th{font-weight:600}small{color:gray}.scroll{overflow:auto}.metrics{display:flex;gap:14px;flex-wrap:wrap}.metric{border:1px solid #8886;border-radius:10px;padding:12px 20px;min-width:130px}.metric b{display:block;font-size:26px}.error{color:#d66b55}code{font-size:13px}
 </style></head><body>
-<h1>Rankify – Live-Diagnose</h1><p>Automatische Aktualisierung alle 3 Sekunden · <?=de(gmdate('Y-m-d H:i:s'))?> UTC · Nur technische Metadaten</p>
+<form method="post"><input type="hidden" name="csrf_token" value="<?=csrf_token()?>"><button name="logout" value="1">Abmelden</button></form><h1>Rankify – Live-Diagnose</h1><p>Automatische Aktualisierung alle 3 Sekunden · <?=de(gmdate('Y-m-d H:i:s'))?> UTC · Nur technische Metadaten</p>
 <div class="metrics"><div class="metric"><small>Ereignisse (letzte 100)</small><b><?=count($events)?></b></div><div class="metric"><small>Fehler / Auffälligkeiten</small><b><?=de($errors)?></b></div><div class="metric"><small>Loggröße</small><b><?=de(humanBytes(@filesize(rankifyDiagnosticPath())))?></b></div></div>
 <h2>Systemstatus</h2><table><tbody><?php foreach ($health as $label=>$value): ?><tr><th><?=de($label)?></th><td><?=de($value)?></td></tr><?php endforeach; ?></tbody></table>
 <h2>Kartensets</h2><table><thead><tr><th>Algorithmus</th><th>Gültig</th><th>Fehlerhaft</th></tr></thead><tbody><?php foreach($sets as $model=>$counts): ?><tr><td><?=de($model)?></td><td><?=de($counts[0])?></td><td><?=de($counts[1])?></td></tr><?php endforeach; ?></tbody></table>

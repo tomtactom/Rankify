@@ -943,3 +943,16 @@ body.theme-rainbow .rankify-overview-card, [data-theme="rainbow"] .rankify-overv
 }
 @media (pointer:coarse) { .rankify-mode-link { min-height: 44px; } }
 @media (prefers-reduced-motion:reduce) { .rankify-mode-link { transition: none; } }
+
+.rf-panel{border:1px solid #87999b55;border-radius:1rem;padding:clamp(1rem,3vw,2rem);margin:1rem 0 1.5rem;background:var(--rf-panel,#fff);color:var(--rf-text,#193448);box-shadow:0 6px 20px #18394a0a}
+.rf-panel h2{font-size:1.35rem;margin:0 0 .8rem}.rf-panel p:last-child{margin-bottom:0}.rf-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.8rem 0}.rf-filter{display:grid;grid-template-columns:2fr 1fr 1fr;gap:1rem;align-items:end}.rf-filter label{font-weight:600;margin-bottom:.3rem}.rf-filter p{grid-column:1/-1}.rankify-overview-card[hidden]{display:none!important}.rf-faq{border-top:1px solid #87999b55;padding:1rem 0}.rf-faq summary{font-weight:650;cursor:pointer}.rf-faq p{margin:.8rem 0 0}.rf-kicker{font-size:.8rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--rf-accent,#216a62)}.rf-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1rem}.rf-profile-grid .rf-panel{margin:0}.rf-panel .table td,.rf-panel .table th{color:inherit;background:transparent}.rf-panel a{overflow-wrap:anywhere}
+[data-theme=dark]{--rf-panel:#1d293b;--rf-text:#e3edf8;--rf-accent:#a3d8c6;color-scheme:dark}
+[data-theme=forest]{--rf-panel:#f9faf3;--rf-text:#193c32;--rf-accent:#39715b;color-scheme:light}
+[data-theme=forest] body{background:radial-gradient(ellipse at 10% 5%,#f4eedc,transparent 55%),linear-gradient(145deg,#dceadf,#e7efe4);color:#193c32;min-height:100vh}
+[data-theme=forest] .navbar,[data-theme=forest] .cardset,[data-theme=forest] .card-compare,[data-theme=forest] .rank-card,[data-theme=forest] .summary-box,[data-theme=forest] .compare-hero,[data-theme=forest] .copy-apa-wrap,[data-theme=forest] .card,[data-theme=forest] .list-group-item{background:#f9faf3!important;color:#193c32!important;border-color:#acc8b6!important;box-shadow:0 5px 18px #33564215}
+[data-theme=forest] .cardset-title,[data-theme=forest] .rank-title,[data-theme=forest] .rank-subtitle,[data-theme=forest] .compare-hero-title,[data-theme=forest] .nav-link{color:#193c32!important}
+[data-theme=forest] .btn-primary,[data-theme=forest] .compare-hero-logo{background:#34735d!important;border-color:#34735d!important;color:#fff!important}
+[data-theme=forest] .rankify-mode-link{background:#eef4e9;color:#214f3e;border-color:#b9d1c0}
+[data-theme=forest] .rankify-mode-balanced{background:#dcebdd}
+@media(max-width:640px){.rf-filter{grid-template-columns:1fr}.rf-filter p{grid-column:auto}.rf-actions .btn{white-space:normal}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
