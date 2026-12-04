@@ -27,7 +27,10 @@ if (!$set) {
 }
 $setName = preg_replace('/(_[a-z]{2})?\.csv$/','', basename($set));
 $generated = isset($entry['time']) ? strtotime($entry['time']) : time();
-$scores = $entry['scores'];
+$scores = $entry['scores']??[];
+if(!is_array($scores)||!$scores||count($scores)>500||array_filter($scores,static function($v){return !is_numeric($v)||!is_finite((float)$v)||$v<0||$v>100000;})){http_response_code(400);exit('Invalid scores');}
+arsort($scores,SORT_NUMERIC);
+require_once __DIR__.'/inc/report.php';
 // Old history entries were scored with points regardless of their directory.
 $scoreVersion = rankifyHistoryVersion($entry);
 $method = rankifyIsAdaptiveVersion($scoreVersion) ? 'bradleyterry' : (rankifyIsProbability($scoreVersion) ? rankifyMethod($set) : 'punkte');
@@ -57,7 +60,8 @@ function build_text($cards, $scores, $scoreVersion) {
     }
     return t('apa_ranking_head') . ' ' . implode('; ', $parts) . '.' . (rankifyIsProbability($scoreVersion) ? "\n\n" . t('ranking_model_score_note') : '');
 }
-$text = build_text($cards, $scores, $scoreVersion);
+$text = rankifyReportText($setName,$cards,$scores,$scoreVersion,$entry['mode']??'full',$entry['comparisons']??null,null,null,getLanguage());
+header('Cache-Control: no-store, private');
 switch($format) {
     case 'json':
         header('Content-Type: application/json');
@@ -70,6 +74,7 @@ switch($format) {
         echo $text;
         break;
     case 'png':
+        if(!extension_loaded('gd')){http_response_code(503);exit('PNG export unavailable');}
         $font      = 5; // built-in GD font (highest resolution)
         $fontH     = imagefontheight($font);
         $barHeight = $fontH + 4;
@@ -109,39 +114,7 @@ switch($format) {
         imagedestroy($im);
         break;
     case 'pdf':
-        require_once(__DIR__.'/lib/fpdf.php');
-        $pdf = new FPDF();
-        $pdf->AddPage();
-        $pdf->SetFont('Helvetica','B',20);
-        $pdf->Cell(0,10,'Rankify',0,1,'C');
-        $pdf->SetFont('Helvetica','B',16);
-        $pdf->Cell(0,8,iconv('UTF-8','CP1252//TRANSLIT',$setName),0,1,'C');
-        $pdf->SetFont('Helvetica','',12);
-        $pdf->Cell(0,6,date('Y-m-d H:i',$generated),0,1,'C');
-        $pdf->Ln(5);
-
-        $pdf->SetFont('Helvetica','B',12);
-        $pdf->SetFillColor(224,235,255);
-        $pdf->Cell(10,8,'#',1,0,'C',true);
-        $pdf->Cell(140,8,'Item',1,0,'L',true);
-        $pdf->Cell(20,8,rankifyIsProbability($scoreVersion) ? 'Score (%)' : 'Score',1,1,'C',true);
-
-        $pdf->SetFont('Helvetica','',12);
-        $pdf->SetFillColor(245,245,245);
-        $fill = false;
-        $rank = 1;
-        foreach ($scores as $id=>$score) {
-            if (!isset($cards[$id])) continue;
-            $pdf->Cell(10,8,$rank,1,0,'C',$fill);
-            $pdf->Cell(140,8,iconv('UTF-8','CP1252//TRANSLIT',$cards[$id]['title']),1,0,'L',$fill);
-            $pdf->Cell(20,8,$score,1,1,'C',$fill);
-            $fill = !$fill;
-            $rank++;
-        }
-
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: attachment; filename="'.$setName.'_results.pdf"');
-        $pdf->Output('D', $setName.'_results.pdf');
+        rankifyReport($setName,$cards,$scores,$scoreVersion,$entry['mode']??'full',$entry['comparisons']??null,null,null,$generated);
         break;
     default:
         http_response_code(400);

@@ -10,9 +10,10 @@ $groups=[
 'Was bedeutet der Prozentwert?'=>'Bei Bradley–Terry und Thurstone ist er die mittlere modellbasierte Wahrscheinlichkeit, dass eine Karte im Vergleich zu den übrigen Karten bevorzugt wird. Er ist weder ein Anteil deiner Persönlichkeit noch ein Prozentrang.',
 'Wie sicher ist meine Rangfolge?'=>'Adaptive Modi zeigen modellbasierte Rangintervalle. Enge Abstände und überlappende Intervalle sprechen für vorsichtige Interpretation. Diese Intervalle sind keine empirisch validierten Messfehlerintervalle.',
 'Ist das ein psychologischer Test?'=>'Die Karten orientieren sich an wissenschaftlichen Konstrukten. Rankify ist ein exploratives Präferenzinstrument ohne diagnostische Validierung.',
-'Wie entstehen Vergleichswerte?'=>'Empirische Vergleichswerte sind von repräsentativen Normen zu unterscheiden. Die Stichprobe und der Berechnungsweg sind für die Interpretation wichtig.'],
+'Wie entstehen Vergleichswerte?'=>'Nur freiwillige, ausdrücklich eingewilligte Beiträge in der neuen Referenzdatenbank werden berücksichtigt, sofern die Erhebung freigeschaltet ist. Vergleichswerte erscheinen ab 100 anderen Beiträgen derselben Kartenversion und desselben Modus. Sie sind nicht repräsentativ.'],
 'Meine Ergebnisse'=>[
-'Wo bleiben meine Ergebnisse?'=>'Dein laufendes Ranking liegt in einer Server-Sitzung. Im Ergebnisbereich stehen Exportfunktionen zur Verfügung.',
+'Wo bleiben meine Ergebnisse?'=>'Dein laufendes Ranking liegt in einer Server-Sitzung. Im Ergebnisbereich kannst du es gezielt im Browserprofil speichern oder direkt als PDF beziehungsweise JSON herunterladen.',
+'Kann ich ein Ergebnis mit anderen teilen?'=>'Ja. Wähle die Anzahl sichtbarer Karten, prüfe die Bildvorschau und nutze die Teilen-Funktion deines Geräts oder lade das PNG herunter. Rankify veröffentlicht dabei nichts automatisch.',
 'Kann ich meine Daten löschen?'=>'Im Profil findest du Funktionen zur Verwaltung deiner gespeicherten Ergebnisse.',
 'Kann ich die Methode in einer Studie nutzen?'=>'Der Quellcode ist öffentlich. Prüfe für dein Vorhaben die Validität, Nutzungsrechte, Vergleichbarkeit und erforderliche Forschungsethik eigenständig.']];
 ?><main class="container py-4"><header class="rf-panel"><p class="rf-kicker">Ein paar Entscheidungen, viele Perspektiven</p><h1>Was steckt hinter deinen Prioritäten?</h1><p class="lead">Antworten auf Fragen rund um Rankify, Paarvergleiche, Ergebnisse und deine Daten.</p><a class="btn btn-primary" href="index.php">Ein Kartenset ausprobieren</a></header>

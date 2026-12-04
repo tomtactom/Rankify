@@ -16,6 +16,7 @@ if (isset($_GET['export_json']) && !headers_sent()) {
     include 'inc/vergleichslogik.php';
 
     $progress = loadProgress(rankifySessionKey($kartensetPfad,$mode));
+    if (empty($progress['antworten']) || !isset($progress['paare']) || !is_array($progress['paare']) || count($progress['paare']) !== 0) { http_response_code(409); exit('Incomplete session'); }
     $antworten = isset($progress['antworten']) && is_array($progress['antworten']) ? $progress['antworten'] : [];
 
     if (!$kartensetPfad || !file_exists('data/'.$kartensetPfad)) {
@@ -74,99 +75,6 @@ include 'inc/csrf.php';
 if (!function_exists('langf')) {
     function langf($text, ...$args) { return vsprintf($text, $args); }
 }
-
-// ======================
-// DEMOGRAFIE HANDLING
-// ======================
-
-function hasDemographicCookie() {
-    return isset($_COOKIE['rankifmy_demografie']);
-}
-
-function getDemographicCookie() {
-    if (!hasDemographicCookie()) return null;
-    return json_decode($_COOKIE['rankifmy_demografie'], true);
-}
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') csrf_check();
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['skip_demografie'])) {
-    $_SESSION['demografie_skipped'] = true;
-    header("Location: results.php?set=" . urlencode($kartensetPfad) . $modeSuffix);
-    exit;
-} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['demografie'])) {
-    csrf_check();
-    $age = filter_var($_POST['alter'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>6,'max_range'=>99]]);
-    if ($age === false || $age === null || !in_array($_POST['geschlecht'] ?? '', ['','w','m','d'], true) ||
-        !in_array($_POST['abschluss'] ?? '', ['','kein','hs','rs','abi','beruf','stud','phd','sonst'], true)) {
-        http_response_code(400);
-        exit('Invalid demographics');
-    }
-    $data = [
-        'alter'      => $age,
-        'geschlecht' => $_POST['geschlecht'] ?? '',
-        'abschluss'  => $_POST['abschluss'] ?? '',
-    ];
-    // Optional: Geo-IP-API hier ergänzen
-    setcookie('rankifmy_demografie', json_encode($data), [
-        'expires' => time()+365*24*3600,
-        'path' => '/',
-        'secure' => true,
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
-    header("Location: results.php?set=" . urlencode($kartensetPfad) . $modeSuffix);
-    exit;
-}
-
-if (!hasDemographicCookie() && empty($_SESSION['demografie_skipped'])) {
-    include('navbar.php');
-?>
-    <div class="demografie-form">
-        <h2><?=t('demographic_title') ?? 'Kurz vor dem Ergebnis...'?></h2>
-        <p class="demografie-hinweis"><?=t('demographic_note') ?? 'Diese Angaben sind freiwillig und werden nur pseudonymisiert zur Verbesserung der Vergleichswerte verwendet.'?></p>
-        <form method="post">
-            <input type="hidden" name="csrf_token" value="<?=csrf_token()?>">
-            <div class="mb-3">
-                <label for="alter" class="form-label"><?=t('demographic_age') ?? 'Wie alt bist du?'?></label>
-                <input type="number" min="6" max="99" class="form-control" name="alter" id="alter" required placeholder="z.B. 27">
-            </div>
-            <div class="mb-3">
-                <label for="geschlecht" class="form-label"><?=t('demographic_gender') ?? 'Geschlecht'?></label>
-                <select class="form-select" name="geschlecht" id="geschlecht" required>
-                    <option value=""><?=t('demographic_nosay') ?? 'Keine Angabe'?></option>
-                    <option value="w"><?=t('demographic_female') ?? 'weiblich'?></option>
-                    <option value="m"><?=t('demographic_male') ?? 'männlich'?></option>
-                    <option value="d"><?=t('demographic_diverse') ?? 'divers'?></option>
-                </select>
-            </div>
-            <div class="mb-3">
-                <label for="abschluss" class="form-label"><?=t('demographic_edu') ?? 'Abschluss'?></label>
-                <select class="form-select" name="abschluss" id="abschluss" required>
-                    <option value=""><?=t('demographic_nosay') ?? 'Keine Angabe'?></option>
-                    <option value="kein"><?=t('demographic_edu_none') ?? 'Kein Abschluss'?></option>
-                    <option value="hs"><?=t('demographic_edu_haupt') ?? 'Hauptschulabschluss'?></option>
-                    <option value="re"><?=t('demographic_edu_realschule') ?? 'Mittlere Reife'?></option>
-                    <option value="abi"><?=t('demographic_edu_abi') ?? 'Abitur'?></option>
-                    <option value="beruf"><?=t('demographic_edu_voc') ?? 'Berufsausbildung'?></option>
-                    <option value="stud"><?=t('demographic_edu_studium') ?? 'Studium'?></option>
-                    <option value="phd"><?=t('demographic_edu_phd') ?? 'Promotion'?></option>
-                    <option value="sonst"><?=t('demographic_edu_other') ?? 'Sonstiger Abschluss'?></option>
-                </select>
-            </div>
-            <p class="small text-muted mb-2"><?=t('demographic_privacy') ?? 'Die Angaben werden anonym gespeichert und ausschlie\u00dflich f\u00fcr Forschungszwecke genutzt.'?></p>
-            <input type="hidden" name="demografie" value="1">
-            <button type="submit" class="btn btn-primary demografie-btn me-2"><?=t('demographic_submit') ?? 'Weiter zu den Ergebnissen'?></button>
-            <button type="submit" name="skip_demografie" value="1" class="btn btn-secondary"><?=t('demographic_skip') ?? 'Ohne Angaben fortfahren'?></button>
-        </form>
-    </div>
-    </body>
-    </html>
-    <?php exit;
-}
-
-// ======================
-// BISHERIGER ERGEBNIS-CODE
-// ======================
 
 // Fortschritt laden
 $progress = loadProgress(rankifySessionKey($kartensetPfad,$mode));
@@ -229,51 +137,37 @@ if ($mode !== 'full') {
 $scores = $adaptiveSummary !== null ? $adaptiveSummary['scores'] : rankifyScores($ids, $antworten, $method, $progress['response_mode'] ?? 'legacy');
 $maxScore = rankifyIsProbability($scoreVersion) ? 100 : max($scores);
 
-// Ergebnisse im Cookie speichern
-$hist = isset($_COOKIE['rankify_history']) ? json_decode($_COOKIE['rankify_history'], true) : [];
-if (!is_array($hist)) $hist = [];
-if (!isset($progress['history_saved_version']) || $progress['history_saved_version'] !== $scoreVersion) {
-    $hist[] = ['time'=>date('c'),'set'=>$kartensetPfad,'scores'=>$scores,'method'=>$method,'score_version'=>$scoreVersion];
-    $progress['history_saved_version'] = $scoreVersion;
-    saveProgress(rankifySessionKey($kartensetPfad,$mode), $progress);
-}
-if (count($hist) > 10) $hist = array_slice($hist, -10);
-// Keep below browser cookie size limits including URL encoding.
-while (count($hist)>1 && strlen(rawurlencode(json_encode($hist)))>3500) array_shift($hist);
-setcookie('rankify_history', json_encode($hist), [
-    'expires' => time()+365*24*3600,
-    'path' => '/',
-    'secure' => true,
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
-
-require_once 'inc/db.php';
-$demoData = getDemographicCookie();
-$skippedDemo = !hasDemographicCookie() && !empty($_SESSION['demografie_skipped']);
-// Preserve old point-based norms. New model scores use a separate storage key.
-$normPath = rankifyNormPath($kartensetPfad, $scoreVersion);
-if (is_array($paare) && empty($paare) && !empty($antworten) &&
-    (empty($progress['saved_to_db']) ||
-     ($scoreVersion !== 'points-v1' && ($progress['saved_score_version'] ?? null) !== $scoreVersion))) {
-    try {
-        save_result_db($normPath, $scores, $demoData, $skippedDemo);
-        $progress['saved_to_db'] = true;
-        $progress['saved_score_version'] = $scoreVersion;
-        saveProgress(rankifySessionKey($kartensetPfad,$mode), $progress);
-    } catch (Throwable $e) {
-        rankifyDiagnosticEvent('db_error', ['page'=>'results.php']);
+require_once 'inc/reference.php';
+require_once 'inc/report.php';
+header('Cache-Control: no-store, private');
+$setDisplay = preg_replace('/(_[a-z]{2})?\\.csv$/','',basename($kartensetPfad));
+$cohort=rankifyRefCohort($kartensetPfad,$scoreVersion,$mode,$karten);
+$token=rankifyRefToken();
+$reference=null;
+$notice='';
+$hist=json_decode($_COOKIE['rankify_history']??'[]',true);
+if(!is_array($hist)) $hist=[];
+if ($_SERVER['REQUEST_METHOD']==='POST') {
+    csrf_check();
+    if(isset($_POST['save_history'])) {
+        $entry=['time'=>date('c'),'set'=>$kartensetPfad,'scores'=>$scores,'method'=>$method,'score_version'=>$scoreVersion,'mode'=>$mode,'comparisons'=>count($antworten)];
+        $hist[]=$entry;
+        $notice=rankifyHistoryCookie($hist)>0?'Ergebnis im Browserprofil gespeichert.':'Dieses Ergebnis ist zu groß für den Browser-Cookie. Nutze den PDF- oder JSON-Export.';
+    }
+    if(isset($_POST['contribute']) && rankifyRefEnabled() && ($_POST['consent']??'')==='yes') {
+        try {
+            $token=$token??($_SESSION['rankify_ref_token']??bin2hex(random_bytes(32)));
+            $saved=rankifyRefSave($cohort,$scores,$token); rankifyRefCookie($token);$_SESSION['rankify_ref_token']=$token;
+            $notice=$saved?'Dein freiwilliger Beitrag wurde gespeichert.':'Für dieses Kartenset und diesen Modus liegt bereits ein Beitrag vor.';
+        } catch(Throwable $e) { $notice='Der Beitrag konnte nicht gespeichert werden.'; rankifyDiagnosticEvent('db_error',['page'=>'results.php']); }
     }
 }
-
-$normData = $normGlobal = null;
-try {
-    $normData = fetch_normative($normPath, $demoData);
-    $normGlobal = fetch_normative($normPath, null);
-} catch (Throwable $e) {
-    rankifyDiagnosticEvent('db_error', ['page'=>'results.php']);
+if(rankifyRefEnabled()) try { $reference=rankifyRefFetch($cohort,$scores,$token); } catch(Throwable $e){rankifyDiagnosticEvent('db_error',['page'=>'results.php']);}
+if(isset($_GET['pdf'])) {
+    rankifyReport($setDisplay,$karten,$scores,$scoreVersion,$mode,count($antworten),$adaptiveSummary,$reference);
+    exit;
 }
-
+$normData=$normGlobal=null;
 // Viele Figuren (SVG/Emoji)
 $figuren = [
     0=>"🦁", 1=>"🦉", 2=>"🐧", 3=>"🐢", 4=>"🐱", 5=>"🦊", 6=>"🐼", 7=>"🐸", 8=>"🦄", 9=>"🐯",
@@ -356,42 +250,8 @@ $firstKey = key($scores);
 $highest_de = $karten[$firstKey]['title'] . " (" . $karten[$firstKey]['subtitle'] . ")";
 $highest_en = $karten[$firstKey]['title'] . " (" . $karten[$firstKey]['subtitle'] . ")";
 
-// Fließtext-Output bauen:
-$fullAPA_de = langf(
-    t('apa_results_de'),
-    $methodName_de,
-    $citation_de,
-    $totalVergleiche,
-    $konsistenz_de,
-    $avgTime ?: 0,
-    $konfliktSatz_de,
-    $highest_de,
-    "\n" . $ergebnisText_de,
-    $lit_de
-);
-
-$fullAPA_en = langf(
-    t('apa_results_en'),
-    $methodName_en,
-    $citation_en,
-    $totalVergleiche,
-    $konsistenz_en,
-    $avgTime ?: 0,
-    $konfliktSatz_en,
-    $highest_en,
-    "\n" . $ergebnisText_en,
-    $lit_en
-);
-
-if (rankifyIsProbability($scoreVersion)) {
-    $fullAPA_de .= "\n\n" . t('ranking_model_score_note_de');
-    $fullAPA_en .= "\n\n" . t('ranking_model_score_note_en');
-}
-
-if ($adaptiveSummary !== null) {
-    $fullAPA_de .= "\n\n".t('adaptive_uncertainty_note_de');
-    $fullAPA_en .= "\n\n".t('adaptive_uncertainty_note_en');
-}
+$fullAPA_de=rankifyReportText($setDisplay,$karten,$scores,$scoreVersion,$mode,$totalVergleiche,$adaptiveSummary,$reference,'de');
+$fullAPA_en=rankifyReportText($setDisplay,$karten,$scores,$scoreVersion,$mode,$totalVergleiche,$adaptiveSummary,$reference,'en');
 
 // Welcher Output ist Default? → aus Cookie
 $cookieLang = isset($_COOKIE['lang']) ? $_COOKIE['lang'] : getLanguage();
@@ -451,31 +311,35 @@ include 'navbar.php';
     <?php $rank++; endforeach; ?>
     </div>
 
-    <?php if($normData): ?>
-    <div class="norm-box mb-5">
-        <h4><?=t('norm_comparison_title') ?? 'Normwerte (deine Gruppe)'?> (n=<?=$normData['n']?>)</h4>
-        <ol>
-        <?php $r=1; foreach($normData['scores'] as $cid=>$val): $c=$karten[$cid]; ?>
-            <li>#<?=$r++?> <?=htmlspecialchars($c['title'])?></li>
-        <?php endforeach; ?>
-        </ol>
-    </div>
-    <?php else: ?>
-    <div class="norm-box mb-5 alert alert-info" role="alert">
-        <?=t('norm_not_available') ?? 'Noch keine Normwerte verfügbar.'?>
-    </div>
-    <?php endif; ?>
-    <?php if($normGlobal): ?>
-    <div class="norm-box mb-5">
-        <h4><?=t('norm_public_title') ?? 'Öffentliche Statistik'?> (n=<?=$normGlobal['n']?>)</h4>
-        <ol>
-        <?php $r=1; foreach($normGlobal['scores'] as $cid=>$val): $c=$karten[$cid]; if($r>5) break;?>
-            <li>#<?=$r++?> <?=htmlspecialchars($c['title'])?></li>
-        <?php endforeach; ?>
-        </ol>
-    </div>
-    <?php endif; ?>
-
+    <section class="rf-panel">
+      <h2>Empirische Vergleichswerte</h2>
+      <p>Vergleich mit freiwillig Teilnehmenden desselben Kartensets, derselben Kartenversion und desselben Modus. Die Stichprobe ist selbstselektiv und nicht repräsentativ.</p>
+      <?php if($notice): ?><p role="status"><?=htmlspecialchars($notice)?></p><?php endif; ?>
+      <?php if($reference && $reference['items']): ?>
+      <p>Referenzstichprobe: n = <?=$reference['n']?> (eigener Beitrag ausgeschlossen). PR = empirischer Prozentrang mit mittlerer Rangposition bei Gleichstand. M = Mittelwert, SD = Stichprobenstandardabweichung.</p>
+      <div class="table-responsive"><table class="table"><thead><tr><th>Karte</th><th>Eigener Wert</th><th>M</th><th>SD</th><th>PR</th></tr></thead><tbody>
+      <?php foreach($scores as $id=>$score): $item=$reference['items'][$id]; ?><tr><td><?=htmlspecialchars($karten[$id]['title'])?></td><td><?=$score?></td><td><?=round($item['mean'],2)?></td><td><?=round($item['sd'],2)?></td><td><?=round($item['percentile'])?></td></tr><?php endforeach; ?>
+      </tbody></table></div>
+      <?php elseif($reference): ?><p>Für deskriptive Vergleiche werden mindestens <?=RANKIFY_REF_MIN?> andere Beiträge benötigt. Bisher: <?=$reference['n']?>.</p>
+      <?php else: ?><p>Die Referenzdatenerhebung ist derzeit nicht verfügbar oder noch nicht freigeschaltet.</p><?php endif; ?>
+      <?php if(rankifyRefEnabled()): ?><form method="post">
+      <input type="hidden" name="csrf_token" value="<?=csrf_token()?>">
+      <label class="d-flex gap-2"><input type="checkbox" name="consent" value="yes" required><span>Ich bin mindestens 18 Jahre alt und willige ausdrücklich freiwillig ein, dass mein Präferenzprofil (auch mögliche sensible Rückschlüsse), Kartenset, Modellversion und ein pseudonymer Löschschlüssel bis zu zwei Jahre zur Berechnung von Vergleichswerten gespeichert werden. Ich kann die Einwilligung im Profil widerrufen. <a href="privacy.php">Datenschutz</a>.</span></label>
+      <button class="btn btn-outline-primary mt-2" name="contribute" value="1">Freiwillig beitragen</button></form><?php endif; ?>
+    </section>
+    <section class="rf-panel"><h2>Ergebnis mitnehmen</h2>
+      <div class="rf-actions"><a class="btn btn-primary" href="?set=<?=urlencode($kartensetPfad)?><?=$modeSuffix?>&amp;pdf=1">PDF-Bericht herunterladen</a>
+      <form method="post"><input type="hidden" name="csrf_token" value="<?=csrf_token()?>"><button class="btn btn-outline-primary" name="save_history" value="1">Im Profil speichern</button></form></div>
+      <p class="small">Der PDF-Bericht enthält dein vollständiges Ergebnis. Speichern im Profil ist freiwillig.</p>
+      <details class="rf-faq"><summary>Ergebnis als Bild teilen</summary>
+      <p>Das Bild wird lokal erzeugt. Nur die ausgewählten obersten Präferenzen werden angezeigt. Überprüfe die Vorschau vor dem Teilen.</p>
+      <label for="shareCount">Anzahl der Karten</label><select id="shareCount" class="form-select"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option></select>
+      <canvas id="sharePreview" width="1080" height="1350" role="img" aria-label="Vorschau des Ergebnisbildes" style="width:min(100%,360px);height:auto;display:block;margin:1rem auto"></canvas>
+      <div class="rf-actions"><button type="button" class="btn btn-primary" id="shareNative">Bild und Text teilen</button><button type="button" class="btn btn-outline-primary" id="shareDownload">PNG herunterladen</button><button type="button" class="btn btn-outline-primary" id="shareCopy">Begleittext kopieren</button></div>
+      <p id="shareStatus" role="status"></p></details>
+    </section>
+    <script type="application/json" id="shareData"><?=json_encode(['set'=>$setDisplay,'items'=>array_values(array_map(function($id)use($karten,$scores){return ['title'=>$karten[$id]['title'],'score'=>$scores[$id]];},array_keys($scores))),'probability'=>rankifyIsProbability($scoreVersion)],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE)?></script>
+    <script src="assets/js/share.js" defer></script>
     <!-- BUTTONS -->
     <div class="results-btns">
         <a href="compare.php?set=<?=urlencode($kartensetPfad)?><?=$modeSuffix?>&reset=1" class="btn reset-btn"><?=t('restart_set') ?: "Set neu starten"?></a>
@@ -488,18 +352,17 @@ include 'navbar.php';
         <div class="apa-btns">
             <button type="button" onclick="switchApaLang('de')" class="btn btn-outline-primary btn-sm" id="btnApaDe">Deutsch</button>
             <button type="button" onclick="switchApaLang('en')" class="btn btn-outline-secondary btn-sm" id="btnApaEn">English</button>
-            <button type="button" onclick="copyAPA()" class="btn btn-success btn-sm float-end"><?=t('copy_output') ?: "Kopieren"?></button>
+            <button type="button" onclick="copyAPA()" id="copyApaButton" class="btn btn-success btn-sm float-end"><?=t('copy_output') ?: "Kopieren"?></button>
         </div>
         <textarea id="apaOutput" class="form-control<?=(!$apa_de_first?' d-none':'')?>" style="min-height:180px; font-size:1em; background:#fff; border-radius:1em; padding:1em;" readonly><?=htmlspecialchars(trim($fullAPA_de), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')?></textarea>
         <textarea id="apaOutput_en" class="form-control<?=($apa_de_first?' d-none':'')?>" style="min-height:180px; font-size:1em; background:#fff; border-radius:1em; padding:1em;" readonly><?=htmlspecialchars(trim($fullAPA_en), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')?></textarea>
     </div>
     <script>
-    function copyAPA() {
-        var txt = document.getElementById('apaOutput').classList.contains('d-none')
-            ? document.getElementById('apaOutput_en') : document.getElementById('apaOutput');
-        txt.select();
-        txt.setSelectionRange(0, 99999);
-        document.execCommand("copy");
+    async function copyAPA() {
+        const txt=document.querySelector('#apaOutput:not(.d-none),#apaOutput_en:not(.d-none)');
+        const button=document.getElementById('copyApaButton');
+        try { await navigator.clipboard.writeText(txt.value); button.textContent='Kopiert'; }
+        catch(e){txt.focus();txt.select();button.textContent='Ctrl+C';}
     }
     function switchApaLang(lang) {
         if(lang === 'en') {
