@@ -29,4 +29,14 @@ foreach (['bradleyterry','thurstone'] as $method) {
     check(min($result) >= 0 && max($result) <= 100, 'bounded finite scores');
 }
 check(rankifyNormPath('bradleyterry/test_de.csv','ordinal-v1') !== rankifyNormPath('bradleyterry/test_de.csv','points-v1'), 'legacy norm isolation');
+foreach (['bradleyterry','thurstone'] as $method) {
+    $binary = rankifyScores($ids,$answers,$method,'binary');
+    check(array_keys($binary)===$ids,'binary order');
+    check(abs(array_sum($binary)/3-50)<0.01,'binary mean');
+    check(rankifyScores($ids,[vote('a','b',2),vote('b','c',2),vote('c','a',3)],$method,'binary')===$binary,'collapse old intensities');
+    check(rankifyScores($ids,[vote('b','a',3),vote('c','b',3),vote('a','c',2)],$method,'binary')===$binary,'binary orientation');
+    check(rankifyScoreVersion($method,'binary')==='binary-v1','binary version');
+}
+check(rankifyScores($ids,$answers,'punkte','binary')===['a'=>2,'b'=>1,'c'=>0],'one point per selected card');
+check(rankifyNormPath('bradleyterry/test_de.csv','binary-v1')!==rankifyNormPath('bradleyterry/test_de.csv','ordinal-v1'),'binary norm isolation');
 echo "All ranking checks passed.\n";

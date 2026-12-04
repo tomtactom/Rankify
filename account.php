@@ -40,8 +40,8 @@ function loadCardTitles($setPath) {
       <?php
         $cards = loadCardTitles($entry['set']);
         $setDisplay = preg_replace('/(_[a-z]{2})?\.csv$/', '', basename($entry['set']));
-        $scoreVersion = ($entry['score_version'] ?? '') === 'ordinal-v1' ? 'ordinal-v1' : 'points-v1';
-        $maxScore = $scoreVersion === 'ordinal-v1' ? 100 : max($entry['scores']);
+        $scoreVersion = rankifyHistoryVersion($entry);
+        $maxScore = rankifyIsProbability($scoreVersion) ? 100 : max($entry['scores']);
         $downloadIndex = count($history) - 1 - $idx;
       ?>
       <div class="card mb-3">

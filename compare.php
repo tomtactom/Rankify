@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__.'/inc/bootstrap.php';
-include 'inc/config.php';
-$WIEDERHOLUNGEN = 1;
+require_once __DIR__.'/inc/duration.php';
+$WIEDERHOLUNGEN = RANKIFY_PAIR_REPETITIONS;
 
 include 'inc/validate.php';
 $kartensetPfad = validate_set_path($_GET['set'] ?? '');
@@ -85,6 +85,11 @@ if (empty($paare) && !empty($antworten)) {
     exit;
 }
 
+// Completed legacy sessions redirect above; in-progress sessions keep their winners.
+if (($progress['response_mode'] ?? '') !== 'binary') {
+    $progress['response_mode'] = 'binary';
+    saveProgress($kartensetPfad, $progress);
+}
 function now_millis() { return round(microtime(true) * 1000); }
 
 csrf_check();
@@ -119,24 +124,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$gesamt = count($ids) * (count($ids)-1) / 2 * $WIEDERHOLUNGEN;
+$gesamt = rankifyPairCount(count($ids));
 $fortschritt = $gesamt ? (100 * (count($antworten) / $gesamt)) : 0;
 
 include 'navbar.php';
 ?>
-<script>
-    let zeit_start;
-    window.onload = function() {
-        zeit_start = Date.now();
-        var inp = document.getElementById("zeit_start");
-        if(inp) inp.value = zeit_start;
-        // Mobile: Automatisch scrollen
-        if(window.innerWidth < 800) {
-            let el = document.getElementById('vergleichsbereich');
-            if(el) el.scrollIntoView({behavior: 'smooth', block: 'start'});
-        }
-    };
-</script>
 <div class="container py-3">
     <!-- Hero Section -->
     <div class="compare-hero">
@@ -214,75 +206,41 @@ include 'navbar.php';
     $karte2 = $karten[$aktuellesPaar[1]];
     ?>
 
-    <div class="vergleichsbereich-wrapper" id="vergleichsbereich">
-      <!-- MOBILE: vertikal -->
-      <div class="d-block d-md-none">
-        <!-- Karte 1 oben -->
-        <div class="card card-compare mb-2" style="width:100%;max-width:370px;margin:auto;">
-          <div class="card-body text-center">
-            <h5 class="card-title"><?=htmlspecialchars($karte1['title'])?></h5>
-            <p class="card-text"><?=htmlspecialchars($karte1['subtitle'])?></p>
-          </div>
-        </div>
-        <form method="post" class="likert-vertical" autocomplete="off" style="width:100%;max-width:380px;margin:auto;">
-          <input type="hidden" name="csrf_token" value="<?=csrf_token()?>">
-          <input type="hidden" name="id1" value="<?=htmlspecialchars($karte1['id'])?>">
-          <input type="hidden" name="id2" value="<?=htmlspecialchars($karte2['id'])?>">
-          <input type="hidden" name="show_left" value="<?=htmlspecialchars($show_left)?>">
-          <input type="hidden" name="zeit_start" id="zeit_start" value="">
-          <button type="submit" name="bewertung" value="1" class="likert-v-btn"><?=t('this_card_much')?></button>
-          <button type="submit" name="bewertung" value="2" class="likert-v-btn"><?=t('this_card_some')?></button>
-          <button type="submit" name="bewertung" value="3" class="likert-v-btn"><?=t('other_card_some')?></button>
-          <button type="submit" name="bewertung" value="4" class="likert-v-btn"><?=t('other_card_much')?></button>
-        </form>
-        <!-- Karte 2 unten -->
-        <div class="card card-compare mt-2" style="width:100%;max-width:370px;margin:auto;">
-          <div class="card-body text-center">
-            <h5 class="card-title"><?=htmlspecialchars($karte2['title'])?></h5>
-            <p class="card-text"><?=htmlspecialchars($karte2['subtitle'])?></p>
-          </div>
-        </div>
-      </div>
-      <!-- DESKTOP: horizontal -->
-      <div class="d-none d-md-block">
-        <form method="post" class="mb-5" autocomplete="off">
-          <input type="hidden" name="csrf_token" value="<?=csrf_token()?>">
-          <input type="hidden" name="id1" value="<?=htmlspecialchars($karte1['id'])?>">
-          <input type="hidden" name="id2" value="<?=htmlspecialchars($karte2['id'])?>">
-          <input type="hidden" name="show_left" value="<?=htmlspecialchars($show_left)?>">
-          <input type="hidden" name="zeit_start" id="zeit_start" value="">
-          <div class="row align-items-center">
-            <div class="col-md-5 mb-3">
-              <div class="card card-compare h-100">
-                <div class="card-body">
-                  <h5 class="card-title"><?=htmlspecialchars($karte1['title'])?></h5>
-                  <p class="card-text"><?=htmlspecialchars($karte1['subtitle'])?></p>
-                </div>
-              </div>
-            </div>
-            <div class="col-md-2 text-center mb-3">
-              <span class="vs-badge" aria-label="Vergleich">vs.</span>
-            </div>
-            <div class="col-md-5 mb-3">
-              <div class="card card-compare h-100">
-                <div class="card-body">
-                  <h5 class="card-title"><?=htmlspecialchars($karte2['title'])?></h5>
-                  <p class="card-text"><?=htmlspecialchars($karte2['subtitle'])?></p>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="text-center mb-4">
-            <div class="btn-group btn-group-lg d-flex flex-wrap gap-2 justify-content-center" role="group">
-              <button type="submit" name="bewertung" value="1" class="btn btn-outline-primary flex-fill"><?=t('card1_much')?></button>
-              <button type="submit" name="bewertung" value="2" class="btn btn-outline-primary flex-fill"><?=t('card1_some')?></button>
-              <button type="submit" name="bewertung" value="3" class="btn btn-outline-primary flex-fill"><?=t('card2_some')?></button>
-              <button type="submit" name="bewertung" value="4" class="btn btn-outline-primary flex-fill"><?=t('card2_much')?></button>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
+    <form method="post" class="rankify-choice-grid" id="vergleichsbereich" autocomplete="off" aria-label="<?=htmlspecialchars(t('comparison_question'))?>">
+      <input type="hidden" name="csrf_token" value="<?=csrf_token()?>">
+      <input type="hidden" name="id1" value="<?=htmlspecialchars($karte1['id'])?>">
+      <input type="hidden" name="id2" value="<?=htmlspecialchars($karte2['id'])?>">
+      <input type="hidden" name="show_left" value="<?=htmlspecialchars($show_left)?>">
+      <input type="hidden" name="zeit_start" id="zeit_start" value="<?=now_millis()?>">
+      <button type="submit" name="bewertung" value="2" class="card card-compare rankify-choice">
+        <span class="rankify-choice-title"><?=htmlspecialchars($karte1['title'])?></span>
+        <?php if ($karte1['subtitle'] !== ''): ?><span class="rankify-choice-subtitle"><?=htmlspecialchars($karte1['subtitle'])?></span><?php endif; ?>
+      </button>
+      <span class="vs-badge rankify-choice-vs" aria-hidden="true">vs.</span>
+      <button type="submit" name="bewertung" value="3" class="card card-compare rankify-choice">
+        <span class="rankify-choice-title"><?=htmlspecialchars($karte2['title'])?></span>
+        <?php if ($karte2['subtitle'] !== ''): ?><span class="rankify-choice-subtitle"><?=htmlspecialchars($karte2['subtitle'])?></span><?php endif; ?>
+      </button>
+    </form>
+    <script>
+      (function () {
+        const form = document.getElementById('vergleichsbereich');
+        document.getElementById('zeit_start').value = Date.now();
+        form.addEventListener('submit', function (event) {
+          if (form.dataset.submitting === '1') { event.preventDefault(); return; }
+          form.dataset.submitting = '1';
+          if (event.submitter) event.submitter.classList.add('is-selected');
+          form.setAttribute('aria-busy', 'true');
+        });
+        window.addEventListener('pageshow', function (event) {
+          if (event.persisted) {
+            delete form.dataset.submitting;
+            form.removeAttribute('aria-busy');
+            form.querySelectorAll('.is-selected').forEach(el => el.classList.remove('is-selected'));
+          }
+        });
+      })();
+    </script>
     <div class="text-center mt-4">
         <a href="index.php" class="btn btn-secondary"><?=t('back_to_sets')?></a>
     </div>

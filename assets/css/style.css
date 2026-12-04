@@ -831,3 +831,29 @@ body.theme-dark .account-btn img { border-color: #4a5f85; background: #273050; }
 }
 /* Bubble schon vorhanden, nur das Icon minimal anpassen falls nötig */
 #musicIcon { vertical-align: middle; font-size: 1.35em; }
+
+/* Direct card selection, one native form at every viewport size. */
+.rankify-choice-grid {
+    display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    gap:clamp(.65rem,3vw,2rem); align-items:stretch;
+    max-width:1060px; margin:0 auto;
+}
+.rankify-choice-grid .rankify-choice {
+    width:100%; min-width:0; min-height:145px; margin:0;
+    padding:clamp(1.1rem,3vw,2rem); display:flex; flex-direction:column;
+    justify-content:center; align-items:center; text-align:center;
+    cursor:pointer; color:inherit; border:2px solid rgba(98,129,227,.25);
+    overflow-wrap:anywhere; transition:border-color .15s,box-shadow .15s,transform .15s;
+}
+.rankify-choice-title { display:block; font-size:clamp(1.05rem,2vw,1.3rem); font-weight:600; line-height:1.35; }
+.rankify-choice-subtitle { display:block; margin-top:.75rem; font-size:.94rem; line-height:1.4; opacity:.82; }
+.rankify-choice-vs { align-self:center; justify-self:center; }
+.rankify-choice-grid .rankify-choice:focus-visible { outline:3px solid #6281e3; outline-offset:4px; }
+.rankify-choice-grid .rankify-choice:active,.rankify-choice-grid .rankify-choice.is-selected { border-color:#6281e3; box-shadow:0 0 0 3px #6281e344; transform:none; }
+@media (hover:hover) { .rankify-choice-grid .rankify-choice:hover { border-color:#6281e3; } }
+.rankify-duration { font-size:.82rem; opacity:.8; margin-top:.35rem; }
+@media (max-width:767px) {
+    .rankify-choice-grid { grid-template-columns:minmax(0,1fr); gap:.65rem; max-width:530px; }
+    .rankify-choice-grid .rankify-choice { min-height:118px; }
+}
+@media (prefers-reduced-motion:reduce) { .rankify-choice-grid .rankify-choice { transition:none; transform:none; } }

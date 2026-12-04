@@ -97,8 +97,8 @@ $lang = [
     // -------- Instruktionen --------
     'instructions_title_de' => 'Kurze Anleitung',
     'instructions_title_en' => 'Quick Instructions',
-    'instructions_text_de'  => 'Du siehst immer zwei Karten und entscheidest: <b>Welche passt für dich eher?</b><br>Nutze die Buttons, um anzugeben, welche Karte besser zu dir passt.',
-    'instructions_text_en'  => 'You will always see two cards. Decide: <b>Which one fits you better?</b><br>Use the buttons to indicate which card is more important for you.',
+    'instructions_text_de'  => 'Du siehst immer zwei Karten und entscheidest: <b>Welche passt für dich eher?</b><br>Wähle die Karte direkt aus, indem du sie anklickst oder antippst.',
+    'instructions_text_en'  => 'You will always see two cards. Decide: <b>Which one fits you better?</b><br>Click or tap the card you prefer.',
     'instruction_continue_de' => 'Weiter',
     'instruction_continue_en' => 'Continue',
 
@@ -144,6 +144,15 @@ References: %s",
 
     'ranking_model_score_note_de' => 'Der Prozentwert ist die mittlere modellgeschätzte Wahrscheinlichkeit, diese Karte einer anderen Karte desselben Sets vorzuziehen. 50 % entspricht dem neutralen Vergleichsniveau. Er ist kein Prozentrang und kein Konfidenzwert.',
     'ranking_model_score_note_en' => 'The percentage is the mean model-estimated probability of preferring this item over another item in the same set. 50% is the neutral comparison level. It is not a percentile or a confidence score.',
+
+    'estimated_duration_de' => 'Geschätzte Dauer (ca.)',
+    'estimated_duration_en' => 'Estimated duration (approx.)',
+    'method_binary_bradleyterry_de' => 'einem regularisierten Bradley-Terry-Modell',
+    'method_binary_bradleyterry_en' => 'a regularized Bradley-Terry model',
+    'method_binary_thurstone_de' => 'einem regularisierten Thurstone-Modell (Case V)',
+    'method_binary_thurstone_en' => 'a regularized Thurstone model (Case V)',
+    'method_binary_punkte_de' => 'einer einfachen Punktewertung (ein Punkt je gewählter Karte)',
+    'method_binary_punkte_en' => 'simple point scoring (one point per selected card)',
 
     // -------- Methoden & Literatur --------
     'method_bradleyterry_de'  => "einem regularisierten ordinalen Bradley-Terry-Modell",

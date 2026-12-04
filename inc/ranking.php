@@ -4,14 +4,22 @@ function rankifyMethod($setPath) {
     $method = explode('/', $setPath, 2)[0];
     return in_array($method, ['punkte', 'thurstone', 'bradleyterry'], true) ? $method : 'punkte';
 }
-function rankifyScoreVersion($method) {
+function rankifyScoreVersion($method, $responseMode = 'legacy') {
+    if ($responseMode === 'binary') return $method === 'punkte' ? 'points-binary-v1' : 'binary-v1';
     return $method === 'punkte' ? 'points-v1' : 'ordinal-v1';
 }
+function rankifyHistoryVersion($entry) {
+    $version = $entry['score_version'] ?? '';
+    return in_array($version, ['points-v1','ordinal-v1','points-binary-v1','binary-v1'], true) ? $version : 'points-v1';
+}
+function rankifyIsProbability($version) {
+    return in_array($version, ['ordinal-v1','binary-v1'], true);
+}
 function rankifyScoreLabel($version, $lang) {
-    return $version === 'ordinal-v1' ? '%' : ($lang === 'de' ? ' Punkte' : ' points');
+    return rankifyIsProbability($version) ? '%' : ($lang === 'de' ? ' Punkte' : ' points');
 }
 function rankifyNormPath($setPath, $version) {
-    return $version === 'ordinal-v1' ? $setPath . '#ordinal-v1' : $setPath;
+    return $version === 'points-v1' ? $setPath : $setPath . '#' . $version;
 }
 // Standard logistic or normal CDF; the normal tail approximation is accurate
 // to approximately 7.5e-8 in absolute probability (A&S 26.2.17).
@@ -37,7 +45,7 @@ function rankifyDensity($x, $method) {
 // Four ordered categories with fixed symmetric cutpoints -1, 0, +1.
 // Orient each observation winner-first, then use P(D>1) or P(0<D<=1).
 // The latent difference D has location theta[winner]-theta[loser].
-function rankifyObjective($theta, $observations, $method) {
+function rankifyObjective($theta, $observations, $method, $binary = false) {
     $gradient = [];
     $loss = 0.0;
     foreach ($theta as $id => $value) {
@@ -46,7 +54,10 @@ function rankifyObjective($theta, $observations, $method) {
     }
     foreach ($observations as [$winner, $loser, $strong]) {
         $d = $theta[$winner] - $theta[$loser];
-        if ($strong) {
+        if ($binary) {
+            $p = rankifyCdf($d, $method);
+            $dp = rankifyDensity($d, $method);
+        } elseif ($strong) {
             $p = rankifyCdf($d - 1, $method);
             $dp = rankifyDensity($d - 1, $method);
         } else {
@@ -62,7 +73,8 @@ function rankifyObjective($theta, $observations, $method) {
     }
     return [$loss, $gradient];
 }
-function rankifyScores($ids, $answers, $method) {
+function rankifyScores($ids, $answers, $method, $responseMode = 'legacy') {
+    $binary = $responseMode === 'binary';
     $scores = array_fill_keys($ids, 0);
     $observations = [];
     $degree = $scores;
@@ -77,7 +89,7 @@ function rankifyScores($ids, $answers, $method) {
         $winner = $v <= 2 ? $i : $j;
         $loser = $v <= 2 ? $j : $i;
         $strong = $v === 1 || $v === 4;
-        $scores[$winner] += $strong ? 2 : 1;
+        $scores[$winner] += (!$binary && $strong) ? 2 : 1;
         $observations[] = [$winner, $loser, $strong];
         $degree[$winner]++;
         $degree[$loser]++;
@@ -90,7 +102,7 @@ function rankifyScores($ids, $answers, $method) {
     // the penalty keeps estimates finite even for undefeated/disconnected items.
     $theta = array_fill_keys(array_keys($scores), 0.0);
     $step = 1.0 / max(1, max($degree));
-    [$loss, $gradient] = rankifyObjective($theta, $observations, $method);
+    [$loss, $gradient] = rankifyObjective($theta, $observations, $method, $binary);
     for ($iteration = 0; $iteration < 1000; $iteration++) {
         $norm2 = 0.0;
         $maxGradient = 0.0;
@@ -104,7 +116,7 @@ function rankifyScores($ids, $answers, $method) {
         for ($backtrack = 0; $backtrack < 40; $backtrack++, $trial *= 0.5) {
             $candidate = $theta;
             foreach ($gradient as $id => $g) $candidate[$id] -= $trial * $g;
-            [$newLoss, $newGradient] = rankifyObjective($candidate, $observations, $method);
+            [$newLoss, $newGradient] = rankifyObjective($candidate, $observations, $method, $binary);
             if (is_finite($newLoss) && $newLoss <= $loss - 1e-4 * $trial * $norm2) {
                 $theta = $candidate;
                 $loss = $newLoss;

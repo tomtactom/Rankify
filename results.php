@@ -29,8 +29,8 @@ if (isset($_GET['export_json']) && !headers_sent()) {
     }
     $ids = array_keys($karten);
     $method = rankifyMethod($kartensetPfad);
-    $scoreVersion = rankifyScoreVersion($method);
-    $scores = rankifyScores($ids, $antworten, $method);
+    $scoreVersion = rankifyScoreVersion($method, $progress['response_mode'] ?? 'legacy');
+    $scores = rankifyScores($ids, $antworten, $method, $progress['response_mode'] ?? 'legacy');
 
     header('Content-Type: application/json');
     header('Content-Disposition: attachment; filename="rankifmy_results.json"');
@@ -39,7 +39,7 @@ if (isset($_GET['export_json']) && !headers_sent()) {
         'scores' => $scores,
         'method' => $method,
         'score_version' => $scoreVersion,
-        'score_unit' => $scoreVersion === 'ordinal-v1' ? 'mean_win_probability_percent' : 'points',
+        'score_unit' => rankifyIsProbability($scoreVersion) ? 'mean_win_probability_percent' : 'points',
         'antworten' => $antworten,
         'zeitpunkt' => date('c'),
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
@@ -203,9 +203,9 @@ if (count($ids) < 2) {
 
 // Shared model-specific scoring
 $method = rankifyMethod($kartensetPfad);
-$scoreVersion = rankifyScoreVersion($method);
-$scores = rankifyScores($ids, $antworten, $method);
-$maxScore = $scoreVersion === 'ordinal-v1' ? 100 : max($scores);
+$scoreVersion = rankifyScoreVersion($method, $progress['response_mode'] ?? 'legacy');
+$scores = rankifyScores($ids, $antworten, $method, $progress['response_mode'] ?? 'legacy');
+$maxScore = rankifyIsProbability($scoreVersion) ? 100 : max($scores);
 
 // Ergebnisse im Cookie speichern
 $hist = isset($_COOKIE['rankify_history']) ? json_decode($_COOKIE['rankify_history'], true) : [];
@@ -270,6 +270,7 @@ $pairVotes = [];
 foreach ($antworten as $a) {
     $pair = [(string)$a['id1'], (string)$a['id2']];
     $vote = (int)$a['bewertung'];
+    if (($progress['response_mode'] ?? '') === 'binary') $vote = $vote <= 2 ? 2 : 3;
     if (strcmp($pair[0], $pair[1]) > 0) {
         $pair = array_reverse($pair);
         $vote = 5 - $vote;
@@ -311,6 +312,10 @@ foreach($scores as $id => $score) {
 // Methoden-Namen/Literatur/Citation für beide Sprachen:
 $methodName_de = t('method_'.$method.'_de');
 $methodName_en = t('method_'.$method.'_en');
+if ($scoreVersion === 'binary-v1' || $scoreVersion === 'points-binary-v1') {
+    $methodName_de = t('method_binary_'.$method.'_de');
+    $methodName_en = t('method_binary_'.$method.'_en');
+}
 $citation_de   = t('citation_'.$method.'_de');
 $citation_en   = t('citation_'.$method.'_en');
 $lit_de        = t('lit_'.$method.'_de');
@@ -353,7 +358,7 @@ $fullAPA_en = langf(
     $lit_en
 );
 
-if ($scoreVersion === 'ordinal-v1') {
+if (rankifyIsProbability($scoreVersion)) {
     $fullAPA_de .= "\n\n" . t('ranking_model_score_note_de');
     $fullAPA_en .= "\n\n" . t('ranking_model_score_note_en');
 }
@@ -385,7 +390,7 @@ include 'navbar.php';
       </div>
     </div>
 
-    <?php if ($scoreVersion === 'ordinal-v1'): ?>
+    <?php if (rankifyIsProbability($scoreVersion)): ?>
         <p class="text-muted small"><?=htmlspecialchars(t('ranking_model_score_note'))?></p>
     <?php endif; ?>
     <!-- RANGLISTE -->

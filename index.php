@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/inc/bootstrap.php';
 include 'inc/lang.php';
+require_once __DIR__.'/inc/duration.php';
 
 // Kartensets finden (durchsuche alle Unterordner in data/)
 $verzeichnisse = ['punkte', 'thurstone', 'bradleyterry'];
@@ -12,7 +13,10 @@ foreach ($verzeichnisse as $modell) {
     foreach (glob($dir.'/*.csv') as $file) {
         $filename = basename($file);
         $langcode = preg_match('/_([a-z]{2})\.csv$/', $filename, $m) ? $m[1] : '';
+        $cardCount = rankifyCardCount($file);
+        if ($cardCount < 2) continue;
         $kartensets[] = [
+            'card_count' => $cardCount,
             'modell' => $modell,
             'filename' => $filename,
             'langcode' => $langcode,
@@ -76,6 +80,9 @@ include 'navbar.php';
                     <?php if($set['langcode']): ?>
                         <span class="lang-badge"><?=strtoupper($set['langcode'])?></span>
                     <?php endif; ?>
+                </div>
+                <div class="rankify-duration">
+                    <?=htmlspecialchars(t('estimated_duration'))?>: <?=htmlspecialchars(rankifyEstimatedDuration($set['card_count'], getLanguage()))?>
                 </div>
                 <a href="compare.php?set=<?=urlencode($set['modell'].'/'.$set['filename'])?>" class="btn btn-primary btn-cardset">
                     <?=t('progress')?>
