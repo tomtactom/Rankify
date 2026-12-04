@@ -5,8 +5,10 @@ function verifyDebug($condition, $message) {
 }
 putenv('RANKIFY_DEBUG_PASSWORD');
 putenv('RANKIFY_DEBUG_ALLOWED_IPS');
-verifyDebug(rankifyDiagnosticReadPassword(__DIR__.'/../settings.php.bak')==='startt','backup default');
+verifyDebug(rankifyDiagnosticReadPassword(__DIR__.'/../settings.php.bak')==='','backup disabled by default');
 verifyDebug(rankifyDiagnosticAccessAllowed('192.0.2.1'),'no optional allowlist');
+putenv('RANKIFY_DEBUG_PASSWORD=startt');
+verifyDebug(!rankifyDiagnosticEnabled(),'known default blocked');
 putenv('RANKIFY_DEBUG_PASSWORD=example-test-secret-123');
 verifyDebug(rankifyDiagnosticPassword()==='example-test-secret-123','environment override');
 verifyDebug(rankifyDiagnosticEnabled(),'configured password enables');

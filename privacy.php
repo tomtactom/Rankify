@@ -1,51 +1,17 @@
-<?php
-require_once __DIR__.'/inc/bootstrap.php';
-include 'inc/lang.php';
-if (file_exists('settings.php')) {
-    include 'settings.php';
-} else {
-    include 'settings.php.bak';
-}
-$robots = 'noindex,nofollow';
-include 'navbar.php';
-?>
-<div class="container py-4">
-  <h1><?=t('privacy_title')?></h1>
-  <p><?=t('privacy_intro')?></p>
-
-  <h3><?=t('privacy_heading_responsible')?></h3>
-  <?php list($u,$d)=explode('@',$ADMIN_EMAIL,2); ?>
-  <p><?=htmlspecialchars($ADMIN_NAME)?><br><span class="obfuscated-text" data-value="<?=base64_encode($ADMIN_ADDRESS)?>">[address protected]</span><br>E-Mail: <span class="obfuscated-email" data-user="<?=htmlspecialchars($u)?>" data-domain="<?=htmlspecialchars($d)?>" data-link="1">[email protected]</span></p>
-
-  <h3><?=t('privacy_heading_usage')?></h3>
-  <p><?=t('privacy_usage')?></p>
-
-  <h3><?=t('privacy_heading_session')?></h3>
-  <p><?=t('privacy_session')?></p>
-
-  <h3><?=t('privacy_heading_cookies')?></h3>
-  <ul>
-    <li><?=t('privacy_cookie_history')?></li>
-    <li><?=t('privacy_cookie_lang')?></li>
-    <li><?=t('privacy_cookie_demo')?></li>
-  </ul>
-  <p><?=t('privacy_cookies_note')?></p>
-
-  <h3><?=t('privacy_heading_contact')?></h3>
-  <p><?=t('privacy_contact')?></p>
-
-  <h3><?=t('privacy_heading_rights')?></h3>
-  <p><?=t('privacy_rights')?></p>
-
-  <h3><?=t('privacy_heading_purpose')?></h3>
-  <p><?=t('privacy_purpose')?></p>
-
-  <h3><?=t('privacy_heading_storage')?></h3>
-  <p><?=t('privacy_storage')?></p>
-
-  <?php list($u2,$d2)=explode('@',$ADMIN_EMAIL,2); ?>
-  <p><?=t('privacy_questions')?> <span class="obfuscated-email" data-user="<?=htmlspecialchars($u2)?>" data-domain="<?=htmlspecialchars($d2)?>" data-link="1">[email protected]</span>.</p>
-</div>
-<?php include 'footer.php'; ?>
-</body>
-</html>
+<?php require_once __DIR__.'/inc/bootstrap.php';include 'inc/lang.php';require is_file(__DIR__.'/settings.php')?__DIR__.'/settings.php':__DIR__.'/settings.php.bak';
+$robots='noindex,nofollow';include 'navbar.php';$e=static function($v){return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');};?>
+<main class="container py-4"><header class="rf-panel"><p class="rf-kicker">Stand: 4. Dezember 2026</p><h1>Datenschutz</h1><p class="lead">Du kannst Rankify ohne Benutzerkonto nutzen. Deine Präferenzen werden für die Berechnung vorübergehend verarbeitet. Eine dauerhafte Speicherung für Vergleichswerte ist freiwillig und erfolgt nur bei freigeschalteter Erhebung und ausdrücklicher Einwilligung.</p><a href="account.php" class="btn btn-primary">Meine Daten verwalten</a></header>
+<section class="rf-panel"><h2>Wer ist verantwortlich?</h2><p><?=$e($ADMIN_NAME??'')?> <br><?=$e($ADMIN_ADDRESS??'')?><br><a href="mailto:<?=$e($ADMIN_EMAIL??'')?>"><?=$e($ADMIN_EMAIL??'')?></a></p>
+<p>Hosting und technische Dienstleistung: <?=$e($HOSTING_PROVIDER??'')?:'Die Angaben zum eingesetzten Hostingdienst werden vom Betrieb ergänzt.'?><br>Übermittlungen außerhalb des EWR und Garantien: <?=$e($HOSTING_TRANSFERS??'')?:'Die tatsächliche Hosting- und E-Mail-Konfiguration ist vor Freigabe zu prüfen.'?></p></section>
+<section class="rf-panel"><h2>Welche Daten werden verarbeitet?</h2><div class="table-responsive"><table class="table"><thead><tr><th>Vorgang</th><th>Daten und Zweck</th><th>Grundlage und Dauer</th></tr></thead><tbody>
+<tr><td>Seitenaufruf</td><td>IP-Adresse, Zeitpunkt, angeforderte Ressourcen, Browserinformationen und technische Protokolle beim Hosting; Betrieb, Sicherheit und Fehleranalyse.</td><td>Art. 6 Abs. 1 lit. f DSGVO. Aufbewahrung: <?=$e($HOSTING_LOG_RETENTION??'')?:'vom Hostingbetrieb zu ergänzen'?>.</td></tr>
+<tr><td>Paarvergleiche</td><td>Session-ID, Kartenset, Entscheidungen, Reihenfolge, Antwortzeiten und Ergebnisberechnung. Bereitstellung des ausdrücklich genutzten Dienstes.</td><td>Art. 6 Abs. 1 lit. b DSGVO für die angeforderte Funktion; bei ggf. besonderen Kategorien Art. 9 Abs. 2 lit. a (ausdrückliche Einwilligung vor dem Ranking). Session-Daten bis zum Löschen bzw. Ablauf: <?=$e($SESSION_RETENTION??'')?:'serverseitige Sitzung, tatsächliche Frist vom Betrieb zu ergänzen'?>.</td></tr>
+<tr><td>Profil speichern</td><td>Datum, Set, Scores und Modellinformationen im Cookie; bei weiteren Anfragen wird dieses Cookie an den Server übertragen.</td><td>Freiwilliger Abruf der Profilfunktion, Art. 6 Abs. 1 lit. b DSGVO, bei sensiblen Rückschlüssen ausdrückliche Einwilligung; § 25 Abs. 2 Nr. 2 TDDDG soweit für die angeforderte Funktion erforderlich. Bis zu ein Jahr, im Profil löschbar.</td></tr>
+<tr><td>Freiwillige Referenzbeiträge</td><td>Scores, Kartenset-/Modell-/Modus-Fingerabdruck, Zeitstempel und gehashter pseudonymer Löschschlüssel. Keine neuen Alters-, Geschlechts- oder Bildungsangaben. Gruppenvergleich, keine Weitergabe einzelner Beiträge.</td><td>Art. 6 Abs. 1 lit. a und ggf. Art. 9 Abs. 2 lit. a DSGVO; maximal zwei Jahre, jederzeit widerrufbar. Erhebung nur ab 18 Jahren. Löschschlüssel-Cookie maximal zwei Jahre. Automatische Bereinigung beim Datenbankzugriff und per regelmäßigem Bereinigungsjob.</td></tr>
+<tr><td>Kontakt</td><td>Name, E-Mail, Nachricht, Bestätigungstoken und Zeitpunkt. Versand über den E-Mail-Dienst. Unbestätigte Anfragen verfallen nach 24 Stunden; Löschung beim nächsten Bereinigungslauf.</td><td>Art. 6 Abs. 1 lit. b oder lit. f DSGVO (Bearbeitung der Anfrage). Bestätigte Korrespondenz: <?=$e($CONTACT_RETENTION??'')?:'bis zur Erledigung und entsprechend der tatsächlichen Aufbewahrungsregelung'?>.</td></tr>
+<tr><td>Diagnosebetrieb</td><td>Technische Ereignisse (Zeit, Dateiname, Laufzeit, Status, Speicherauslastung); kein gezieltes Protokollieren von Antworten, Passwörtern oder Anfrageinhalten durch das Diagnosemodul.</td><td>Art. 6 Abs. 1 lit. f DSGVO; begrenzte Loggröße, zeitliche Löschfrist: <?=$e($DIAGNOSTIC_RETENTION??'')?:'vom Betrieb zu ergänzen'?>.</td></tr>
+</tbody></table></div><p>Manche Kartensets erlauben Rückschlüsse auf sensible Einstellungen. Rankify ist für Erwachsene vorgesehen; vor dem Ranking erscheint ein Hinweis zur ausdrücklichen Einwilligung in die mögliche Verarbeitung solcher Angaben. Die Anwendung trifft keine automatisierten Entscheidungen mit rechtlicher oder vergleichbar erheblicher Wirkung.</p><p>Ältere Versionen konnten demografische Angaben und Ergebnisse in der bisherigen Datenbank speichern. Diese Altbestände fließen nicht in neue Vergleichswerte ein. Bei Fragen zu deren Löschung wende dich an die verantwortliche Stelle. Die tatsächliche Aufbewahrung und Bereinigung der Altbestände und Backups ist durch den Betrieb zu klären.</p></section>
+<section class="rf-panel"><h2>Cookies und Browser-Speicher</h2><p>Die Session-ID (PHP-Sitzungscookie) ist für den angeforderten Vergleich und den Schutz von Formularen erforderlich. Sprache (lang), Darstellung (theme) und Musik (musicMuted, LocalStorage) speichern aktiv gewählte Einstellungen. Der Verlauf (rankify_history) wird bei aktivem Speichern gesetzt; rankify_ref_token ermöglicht bei freiwilligem Beitrag Löschung und Vermeidung mehrfacher Beiträge je Browser. Alte Versionen können rankifmy_demografie enthalten; dieses Cookie lässt sich im Profil entfernen. Für die ausdrücklich angeforderten Funktionen gilt § 25 Abs. 2 Nr. 2 TDDDG, soweit der Zugriff unbedingt erforderlich ist. Browser-Einstellungen erlauben die Entfernung von Cookies und LocalStorage.</p><p>Die Anwendung bindet Bootstrap und Skripte lokal ein. Ergebnisbilder entstehen im Browser. Beim aktiven Teilen gelten die Datenschutzregeln der gewählten Ziel-App; Rankify übermittelt vor deiner Aktion keine Ergebnisse an soziale Netzwerke.</p></section>
+<section class="rf-panel"><h2>Deine Rechte</h2><p>Du kannst Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und – bei Vorliegen der gesetzlichen Voraussetzungen – Datenübertragbarkeit verlangen (Art. 15–20 DSGVO). Gegen Verarbeitung auf Grundlage berechtigter Interessen kannst du aus Gründen deiner besonderen Situation Widerspruch einlegen (Art. 21 DSGVO). Eine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen; die bisherige Rechtmäßigkeit bleibt unberührt.</p><p>Nutze <a href="account.php">Mein Profil</a> zur Löschung und zum Widerruf. Bewahre deinen Referenz-Löschschlüssel privat auf, wenn du später von einem anderen Browser aus löschen möchtest. Weitere Anliegen kannst du an die oben genannte Kontaktadresse richten. Ohne zusätzliche Zuordnungsinformationen ist eine Zuordnung pseudonymer Beiträge unter Umständen nicht möglich (Art. 11 DSGVO).</p><p>Du hast ein Beschwerderecht bei einer Datenschutzaufsichtsbehörde (Art. 77 DSGVO), beispielsweise der <a href="https://www.ldi.nrw.de/" rel="noopener noreferrer">Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen</a>.</p><p>Angaben sind freiwillig; ohne Sitzungsdaten ist ein interaktiver Vergleich technisch nicht möglich, ohne Kontaktadresse keine Antwort auf deine Anfrage. Das Ergebnis bleibt ohne Referenzbeitrag und Profil-Speicherung verfügbar.</p></section>
+<section class="rf-panel"><h2>Rechtsgrundlagen</h2><p><a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=de" rel="noopener noreferrer">Datenschutz-Grundverordnung (DSGVO)</a> · <a href="https://www.gesetze-im-internet.de/ttdsg/__25.html" rel="noopener noreferrer">§ 25 TDDDG</a></p></section>
+</main><?php include 'footer.php'; ?></body></html>

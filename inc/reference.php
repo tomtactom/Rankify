@@ -55,7 +55,14 @@ function rankifyRefFetch($cohort,$scores,$token=null) {
     $rows=[]; while(($value=$q->fetchColumn())!==false) $rows[]=json_decode($value,true);
     return rankifyRefStatistics($rows,$scores);
 }
-function rankifyRefEnabled() { return getenv('RANKIFY_REFERENCE_ENABLED')==='1'; }
+function rankifyRefEnabled() {
+    $enabled=getenv('RANKIFY_REFERENCE_ENABLED');
+    if($enabled!==false)return $enabled==='1';
+    $REFERENCE_ENABLED=false;
+    $path=__DIR__.'/../settings.php';
+    if(is_file($path))require $path;
+    return $REFERENCE_ENABLED===true;
+}
 function rankifyHistoryCookie(array $history) {
     $history=array_slice($history,-10);
     while(count($history)>0 && strlen(rawurlencode(json_encode($history)))>3500) array_shift($history);

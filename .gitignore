@@ -1,3 +1,6 @@
 logs/*.log
 data/*.sqlite*
 
+
+/settings.php
+/data/contact/

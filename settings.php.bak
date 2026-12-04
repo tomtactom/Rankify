@@ -10,4 +10,6 @@ $CONTACT_RETENTION = '';
 $HOSTING_TRANSFERS = '';
 $SESSION_RETENTION = '';
 $DIAGNOSTIC_RETENTION = '';
+$REFERENCE_ENABLED = false; // Enable only after privacy review and cleanup configuration.
 ?>
+

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/ranking.php';
+require_once __DIR__.'/sources.php';
 function rankifyReportText($name,$cards,$scores,$version,$mode,$n,$adaptive=null,$reference=null,$lang='de') {
     $de=$lang==='de'; $prob=rankifyIsProbability($version);
     $lines=[$de?'Rankify – individuelles Präferenzprofil':'Rankify – individual preference profile',
@@ -19,7 +20,13 @@ function rankifyReportText($name,$cards,$scores,$version,$mode,$n,$adaptive=null
     if(!empty($reference['items']))$lines[]=($de?'Vergleichsstichprobe (selbstselektiv, nicht repräsentativ): n = ':'Self-selected, nonrepresentative reference sample: n = ').$reference['n'];
     $lines[]='';$lines[]=$de?'Interpretation: relative Präferenzen innerhalb dieses Sets. Kein diagnostischer Test, keine absolute Merkmalsausprägung. Gerundete Gleichstände teilen sich den Rang.':'Interpretation: relative preferences within this set; not a diagnostic test or absolute trait measure. Rounded ties share rank.';
     if($adaptive)$lines[]=$de?'Rangintervalle sind modellbasierte Unsicherheitsschätzungen, keine validierten Messfehlerintervalle.':'Rank intervals reflect model-based uncertainty, not validated measurement-error intervals.';
-    if(rankifyIsAdaptiveVersion($version))$lines[]='Bradley, R. A., & Terry, M. E. (1952). Rank analysis of incomplete block designs: I. The method of paired comparisons. Biometrika, 39(3/4), 324–345. https://doi.org/10.2307/2334029';
+    $lines[]=$de?'Literatur':'References';
+    foreach(rankifySources() as [$label,$author,$publication,$tail,$url]) {
+        $matches=stripos($name,$label)!==false || ($label==='Schwartz'&&stripos($name,'Schwartz')!==false) || ($label==='Sachse'&&stripos($name,'Sachse')!==false) || ($label==='Denkstile'&&stripos($name,'Thinking Styles')!==false);
+        if($label==='Bradley–Terry' && (rankifyIsAdaptiveVersion($version)||$version==='binary-v1'||$version==='ordinal-v1')) $matches=true;
+        if($label==='Thurstone' && ($version==='binary-v1'||$version==='ordinal-v1')) $matches=true; // full-score version alone does not distinguish link function
+        if($matches)$lines[]=$author.' '.$publication.$tail.' '.$url;
+    }
     $lines[]='https://rankify.tomaschmann.de/license.php';
     return implode("\n",$lines);
 }

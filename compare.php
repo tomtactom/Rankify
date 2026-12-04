@@ -18,6 +18,7 @@ include 'inc/session_handler.php';
 include 'inc/vergleichslogik.php';
 include 'inc/csrf.php';
 require_once __DIR__.'/inc/comparison_input.php';
+header('Cache-Control: no-store, private');
 
 // Reset-Logik
 if (isset($_GET['reset'])) {
@@ -112,6 +113,7 @@ csrf_check();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['instruktion_gelesen'])) {
+        if (($_POST['ranking_consent']??'')!=='yes') { http_response_code(400);exit('Einwilligung nicht erteilt.'); }
         $instruktion_gelesen = true;
         $progress['instruktion_gelesen'] = true;
         saveProgress($sessionKey, $progress);
@@ -179,6 +181,7 @@ include 'navbar.php';
     <?php if (!$instruktion_gelesen): ?>
         <form method="post">
             <input type="hidden" name="csrf_token" value="<?=csrf_token()?>">
+            <div class="rf-panel"><p>Du entscheidest freiwillig, ob du dieses Kartenset bearbeiten möchtest. Antworten und mögliche sensible Rückschlüsse werden für die Ergebnisberechnung vorübergehend in der Sitzung verarbeitet. <a href="privacy.php">Datenschutz</a>.</p><label class="d-flex gap-2"><input type="checkbox" name="ranking_consent" value="yes" required><span>Ich bin mindestens 18 Jahre alt und willige ausdrücklich in die Verarbeitung meiner Angaben für dieses Ranking ein, auch soweit sie besondere Kategorien personenbezogener Daten betreffen.</span></label></div>
             <div class="alert alert-info" style="font-size:1.15em;">
                 <b><?=t('instructions_title') ?? "Instruktionen"?></b><br>
                 <?=t('instructions_text') ?? ""?>

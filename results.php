@@ -149,7 +149,7 @@ $hist=json_decode($_COOKIE['rankify_history']??'[]',true);
 if(!is_array($hist)) $hist=[];
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     csrf_check();
-    if(isset($_POST['save_history'])) {
+    if(isset($_POST['save_history']) && ($_POST['profile_consent']??'')==='yes') {
         $entry=['time'=>date('c'),'set'=>$kartensetPfad,'scores'=>$scores,'method'=>$method,'score_version'=>$scoreVersion,'mode'=>$mode,'comparisons'=>count($antworten)];
         $hist[]=$entry;
         $notice=rankifyHistoryCookie($hist)>0?'Ergebnis im Browserprofil gespeichert.':'Dieses Ergebnis ist zu groß für den Browser-Cookie. Nutze den PDF- oder JSON-Export.';
@@ -329,7 +329,7 @@ include 'navbar.php';
     </section>
     <section class="rf-panel"><h2>Ergebnis mitnehmen</h2>
       <div class="rf-actions"><a class="btn btn-primary" href="?set=<?=urlencode($kartensetPfad)?><?=$modeSuffix?>&amp;pdf=1">PDF-Bericht herunterladen</a>
-      <form method="post"><input type="hidden" name="csrf_token" value="<?=csrf_token()?>"><button class="btn btn-outline-primary" name="save_history" value="1">Im Profil speichern</button></form></div>
+      <form method="post"><input type="hidden" name="csrf_token" value="<?=csrf_token()?>"><label class="d-flex gap-2"><input type="checkbox" name="profile_consent" value="yes" required><span>Ich willige ausdrücklich in die Speicherung meines Profils, auch möglicher sensibler Angaben, im Browser-Cookie ein.</span></label><button class="btn btn-outline-primary mt-2" name="save_history" value="1">Im Profil speichern</button></form></div>
       <p class="small">Der PDF-Bericht enthält dein vollständiges Ergebnis. Speichern im Profil ist freiwillig.</p>
       <details class="rf-faq"><summary>Ergebnis als Bild teilen</summary>
       <p>Das Bild wird lokal erzeugt. Nur die ausgewählten obersten Präferenzen werden angezeigt. Überprüfe die Vorschau vor dem Teilen.</p>
