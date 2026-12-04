@@ -76,14 +76,17 @@ Demo generation is CLI-only. Do not expose this script over HTTP.
 
 ## Live diagnostics (administrator only)
 
-`/debug-info.php` is disabled by default (HTTP 404). Set a strong
-environment variable `RANKIFY_DEBUG_PASSWORD` of at least 16 characters
-in the PHP/webserver configuration (e.g. Plesk PHP-FPM pool environment).
-Restart/reload PHP as required. Open the HTTPS endpoint and authenticate
-with username `debug` and that password. No URL tokens are supported.
-Do not place the password in Git or a publicly served configuration file.
-If PHP runs behind a TLS proxy, configure trusted HTTPS forwarding at
-the server level; the endpoint does not trust arbitrary forwarded headers.
+The default diagnostics password is `startt` and the username is
+`debug`. Because the default is public and weak, remote access with it
+requires an explicit comma-separated IP allowlist in
+`RANKIFY_DEBUG_ALLOWED_IPS` (exact trusted client IPv4/IPv6 addresses).
+Without an allowlist or a strong password the endpoint returns HTTP 404.
+Alternatively set a unique `RANKIFY_DEBUG_PASSWORD` of at least 16 characters.
+If both variables are configured, the allowlist also restricts access
+with the strong password. Use HTTPS. Never trust a reverse proxy address
+as a client allowlist entry: configure trusted client IP restoration
+in the webserver first. No URL passwords or forwarded headers are accepted
+by the application. Do not commit any private password or client IP.
 
 The page refreshes every three seconds, checks PHP, extensions, SQLite,
 directories and CSV sets, and shows the latest 100 technical events.
@@ -91,7 +94,7 @@ Telemetry begins only when diagnostics are enabled. It excludes user
 identifiers, request parameters, credentials, raw PHP messages and traces.
 The diagnostics file is bounded to approximately 1 MiB, with locked writes.
 For full error messages, consult the hosting provider's protected PHP log.
-Remove the environment variable to disable access and collection again.
+Remove both environment variables to disable access and collection again.
 
 Apache 2.4 access rules protect data, logs and internal configuration.
 Verify that .htaccess overrides are enabled and honored by the hosting

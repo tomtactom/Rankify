@@ -7,13 +7,13 @@ header('X-Robots-Tag: noindex, nofollow');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
-if (!rankifyDiagnosticEnabled() || empty($_SERVER['HTTPS']) || strtolower((string)$_SERVER['HTTPS']) === 'off') {
+if (!rankifyDiagnosticEnabled() || !rankifyDiagnosticAccessAllowed($_SERVER['REMOTE_ADDR'] ?? '') || empty($_SERVER['HTTPS']) || strtolower((string)$_SERVER['HTTPS']) === 'off') {
     http_response_code(404);
     exit('Not found');
 }
 // HTTP Basic over HTTPS only. Never accept passwords via GET or store in logs.
 if (!hash_equals('debug', (string)($_SERVER['PHP_AUTH_USER'] ?? '')) ||
-    !hash_equals((string)getenv('RANKIFY_DEBUG_PASSWORD'), (string)($_SERVER['PHP_AUTH_PW'] ?? ''))) {
+    !hash_equals(rankifyDiagnosticPassword(), (string)($_SERVER['PHP_AUTH_PW'] ?? ''))) {
     header('WWW-Authenticate: Basic realm="Rankify diagnostics", charset="UTF-8"');
     http_response_code(401);
     exit('Authentication required');

@@ -1,9 +1,26 @@
 <?php
 // Operational telemetry only: never record request URLs, headers, user data,
 // exception messages, stack traces, session contents, or credentials.
-function rankifyDiagnosticEnabled() {
+function rankifyDiagnosticPassword() {
     $password = getenv('RANKIFY_DEBUG_PASSWORD');
-    return is_string($password) && strlen($password) >= 16;
+    return is_string($password) && $password !== '' ? $password : 'startt';
+}
+// A publicly documented default password is not sufficient authentication
+// on an Internet-facing installation. Restrict it to explicit trusted IPs.
+function rankifyDiagnosticAllowedIps() {
+    $value = getenv('RANKIFY_DEBUG_ALLOWED_IPS');
+    if (!is_string($value)) return [];
+    return array_values(array_filter(array_map('trim', explode(',', $value)), static function ($ip) {
+        return filter_var($ip, FILTER_VALIDATE_IP) !== false;
+    }));
+}
+function rankifyDiagnosticEnabled() {
+    return strlen(rankifyDiagnosticPassword()) >= 16 || count(rankifyDiagnosticAllowedIps()) > 0;
+}
+function rankifyDiagnosticAccessAllowed($remoteIp) {
+    $ips = rankifyDiagnosticAllowedIps();
+    if ($ips) return in_array($remoteIp, $ips, true);
+    return strlen(rankifyDiagnosticPassword()) >= 16;
 }
 function rankifyDiagnosticPath() {
     return __DIR__ . '/../logs/diagnostics.log';
