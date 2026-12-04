@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/inc/bootstrap.php';
 require_once __DIR__.'/inc/ranking.php';
 if (isset($_GET['export_json']) && !headers_sent()) {
     include 'inc/validate.php';
@@ -74,17 +75,23 @@ function getDemographicCookie() {
     return json_decode($_COOKIE['rankifmy_demografie'], true);
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST') csrf_check();
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['skip_demografie'])) {
     $_SESSION['demografie_skipped'] = true;
     header("Location: results.php?set=" . urlencode($kartensetPfad));
     exit;
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['demografie'])) {
     csrf_check();
+    $age = filter_var($_POST['alter'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>6,'max_range'=>99]]);
+    if ($age === false || $age === null || !in_array($_POST['geschlecht'] ?? '', ['','w','m','d'], true) ||
+        !in_array($_POST['abschluss'] ?? '', ['','kein','hs','rs','abi','beruf','stud','phd','sonst'], true)) {
+        http_response_code(400);
+        exit('Invalid demographics');
+    }
     $data = [
-        'alter'      => trim($_POST['alter'] ?? ''),
+        'alter'      => $age,
         'geschlecht' => $_POST['geschlecht'] ?? '',
         'abschluss'  => $_POST['abschluss'] ?? '',
-        'ip'         => $_SERVER['REMOTE_ADDR'],
     ];
     // Optional: Geo-IP-API hier ergänzen
     setcookie('rankifmy_demografie', json_encode($data), [
@@ -153,7 +160,7 @@ $progress = loadProgress($kartensetPfad);
 $antworten = isset($progress['antworten']) && is_array($progress['antworten']) ? $progress['antworten'] : [];
 $paare = isset($progress['paare']) && is_array($progress['paare']) ? $progress['paare'] : null;
 
-if ((empty($antworten) && is_array($paare) && count($paare) > 0) || $paare === null) {
+if (empty($antworten) || !is_array($paare) || !empty($paare)) {
     header("Location: compare.php?set=" . urlencode($kartensetPfad));
     exit;
 }
@@ -203,8 +210,14 @@ $maxScore = $scoreVersion === 'ordinal-v1' ? 100 : max($scores);
 // Ergebnisse im Cookie speichern
 $hist = isset($_COOKIE['rankify_history']) ? json_decode($_COOKIE['rankify_history'], true) : [];
 if (!is_array($hist)) $hist = [];
-$hist[] = ['time'=>date('c'),'set'=>$kartensetPfad,'scores'=>$scores,'method'=>$method,'score_version'=>$scoreVersion];
+if (!isset($progress['history_saved_version']) || $progress['history_saved_version'] !== $scoreVersion) {
+    $hist[] = ['time'=>date('c'),'set'=>$kartensetPfad,'scores'=>$scores,'method'=>$method,'score_version'=>$scoreVersion];
+    $progress['history_saved_version'] = $scoreVersion;
+    saveProgress($kartensetPfad, $progress);
+}
 if (count($hist) > 10) $hist = array_slice($hist, -10);
+// Keep below browser cookie size limits including URL encoding.
+while (count($hist)>1 && strlen(rawurlencode(json_encode($hist)))>3500) array_shift($hist);
 setcookie('rankify_history', json_encode($hist), [
     'expires' => time()+365*24*3600,
     'path' => '/',
@@ -221,14 +234,23 @@ $normPath = rankifyNormPath($kartensetPfad, $scoreVersion);
 if (is_array($paare) && empty($paare) && !empty($antworten) &&
     (empty($progress['saved_to_db']) ||
      ($scoreVersion !== 'points-v1' && ($progress['saved_score_version'] ?? null) !== $scoreVersion))) {
-    save_result_db($normPath, $scores, $demoData, $skippedDemo);
-    $progress['saved_to_db'] = true;
-    $progress['saved_score_version'] = $scoreVersion;
-    saveProgress($kartensetPfad, $progress);
+    try {
+        save_result_db($normPath, $scores, $demoData, $skippedDemo);
+        $progress['saved_to_db'] = true;
+        $progress['saved_score_version'] = $scoreVersion;
+        saveProgress($kartensetPfad, $progress);
+    } catch (Throwable $e) {
+        rankifyDiagnosticEvent('db_error', ['page'=>'results.php']);
+    }
 }
 
-$normData = fetch_normative($normPath, $demoData);
-$normGlobal = fetch_normative($normPath, null);
+$normData = $normGlobal = null;
+try {
+    $normData = fetch_normative($normPath, $demoData);
+    $normGlobal = fetch_normative($normPath, null);
+} catch (Throwable $e) {
+    rankifyDiagnosticEvent('db_error', ['page'=>'results.php']);
+}
 
 // Viele Figuren (SVG/Emoji)
 $figuren = [
@@ -427,8 +449,8 @@ include 'navbar.php';
             <button type="button" onclick="switchApaLang('en')" class="btn btn-outline-secondary btn-sm" id="btnApaEn">English</button>
             <button type="button" onclick="copyAPA()" class="btn btn-success btn-sm float-end"><?=t('copy_output') ?: "Kopieren"?></button>
         </div>
-        <textarea id="apaOutput" class="form-control<?=(!$apa_de_first?' d-none':'')?>" style="min-height:180px; font-size:1em; background:#fff; border-radius:1em; padding:1em;" readonly><?=trim($fullAPA_de)?></textarea>
-        <textarea id="apaOutput_en" class="form-control<?=($apa_de_first?' d-none':'')?>" style="min-height:180px; font-size:1em; background:#fff; border-radius:1em; padding:1em;" readonly><?=trim($fullAPA_en)?></textarea>
+        <textarea id="apaOutput" class="form-control<?=(!$apa_de_first?' d-none':'')?>" style="min-height:180px; font-size:1em; background:#fff; border-radius:1em; padding:1em;" readonly><?=htmlspecialchars(trim($fullAPA_de), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')?></textarea>
+        <textarea id="apaOutput_en" class="form-control<?=($apa_de_first?' d-none':'')?>" style="min-height:180px; font-size:1em; background:#fff; border-radius:1em; padding:1em;" readonly><?=htmlspecialchars(trim($fullAPA_en), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')?></textarea>
     </div>
     <script>
     function copyAPA() {

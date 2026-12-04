@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/inc/bootstrap.php';
 include 'inc/lang.php';
 if (file_exists('settings.php')) {
     include 'settings.php';

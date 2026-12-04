@@ -1,6 +1,8 @@
 <?php
+require_once __DIR__.'/inc/bootstrap.php';
 include 'inc/lang.php';
 require_once __DIR__.'/inc/ranking.php';
+require_once __DIR__.'/inc/validate.php';
 include 'navbar.php';
 $history = [];
 if (isset($_COOKIE['rankify_history'])) {
@@ -9,6 +11,8 @@ if (isset($_COOKIE['rankify_history'])) {
 }
 
 function loadCardTitles($setPath) {
+    $setPath = validate_set_path($setPath);
+    if (!$setPath) return [];
     $file = __DIR__ . '/data/' . $setPath;
     if (!file_exists($file)) return [];
     $rows = array_map(function($l){ return str_getcsv($l, ';'); }, file($file));
@@ -70,7 +74,12 @@ function loadCardTitles($setPath) {
           <a href="download.php?index=<?=$downloadIndex?>&format=pdf" class="btn btn-outline-secondary btn-sm">PDF</a>
           <?php
             require_once 'inc/db.php';
-            $norm = fetch_normative(rankifyNormPath($entry['set'], $scoreVersion), null);
+            $norm = null;
+            try {
+                if (validate_set_path($entry['set'])) $norm = fetch_normative(rankifyNormPath($entry['set'], $scoreVersion), null);
+            } catch (Throwable $e) {
+                rankifyDiagnosticEvent('db_error', ['page'=>'account.php']);
+            }
             if($norm){
               echo '<div class="mt-3"><b>'.t('norm_public_title').'</b> (n='.$norm['n'].')<ol style="margin-bottom:0">';
               $r=1; foreach($norm['scores'] as $cid=>$v){ if($r>3) break; $title=$cards[$cid]['title']??$cid; echo '<li>#'.$r.' '.htmlspecialchars($title).'</li>'; $r++; }

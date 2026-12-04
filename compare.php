@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/inc/bootstrap.php';
 include 'inc/config.php';
 $WIEDERHOLUNGEN = 1;
 
@@ -13,6 +14,7 @@ include 'inc/kartenset_loader.php';
 include 'inc/session_handler.php';
 include 'inc/vergleichslogik.php';
 include 'inc/csrf.php';
+require_once __DIR__.'/inc/comparison_input.php';
 
 // Reset-Logik
 if (isset($_GET['reset'])) {
@@ -95,12 +97,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header("Location: compare.php?set=".urlencode($kartensetPfad));
         exit;
     } elseif (isset($_POST['id1'], $_POST['id2'], $_POST['bewertung'], $_POST['show_left'], $_POST['zeit_start'])) {
+        if (!$instruktion_gelesen || !rankifyValidComparison($paare[0] ?? null, $_POST)) {
+            rankifyDiagnosticEvent('invalid_comparison', ['page'=>'compare.php']);
+            http_response_code(409);
+            exit('Invalid or outdated comparison. Reload the page and try again.');
+        }
         $antworten[] = [
             'id1' => $_POST['id1'],
             'id2' => $_POST['id2'],
             'bewertung' => (int)$_POST['bewertung'],
             'show_left' => $_POST['show_left'],
-            'zeit_start' => intval($_POST['zeit_start']),
+            'zeit_start' => is_scalar($_POST['zeit_start']) ? max(0, min(now_millis(), (int)$_POST['zeit_start'])) : 0,
             'zeit_ende' => now_millis(),
         ];
         array_shift($paare);
@@ -112,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$gesamt = count(alleVergleichspaare($ids, $WIEDERHOLUNGEN));
+$gesamt = count($ids) * (count($ids)-1) / 2 * $WIEDERHOLUNGEN;
 $fortschritt = $gesamt ? (100 * (count($antworten) / $gesamt)) : 0;
 
 include 'navbar.php';

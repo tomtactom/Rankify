@@ -2,45 +2,10 @@
 require_once __DIR__.'/../inc/db.php';
 require_once __DIR__.'/../inc/kartenset_loader.php';
 require_once __DIR__.'/../inc/log.php';
-debug_log('generate_demo_data.php called via '.PHP_SAPI);
-
-// Allow the script to run via web server without timing out
+// Administrative data generation is CLI-only; never expose it publicly.
 if (PHP_SAPI !== 'cli') {
-    // keep running even if the client disconnects
-    if (function_exists('ignore_user_abort')) {
-        ignore_user_abort(true);
-    }
-    if (function_exists('set_time_limit')) {
-        set_time_limit(0);
-    }
-
-    // Determine whether we can flush the request using fastcgi_finish_request
-    $hasFastcgiFinish = function_exists('fastcgi_finish_request');
-
-    header('Content-Type: text/plain; charset=utf-8');
-    if (!$hasFastcgiFinish) {
-        // Ensure the connection is closed before spawning the background process
-        header('Connection: close');
-    }
-
-    echo "Starting demo data generation. This may take a while...\n";
-    if (function_exists('ob_implicit_flush')) {
-        ob_implicit_flush(true);
-    }
-
-    // finish the HTTP request so the browser doesn't time out
-    if ($hasFastcgiFinish) {
-        debug_log('Calling fastcgi_finish_request');
-        fastcgi_finish_request();
-    } else {
-        // If the function is unavailable (e.g. on shared hosting), run the
-        // script again via CLI in the background so the HTTP request can finish
-        $cmd = 'php '.escapeshellarg(__FILE__).' cli > /dev/null 2>&1 &';
-        debug_log('fastcgi_finish_request not available, launching background process: '.$cmd);
-        pclose(popen($cmd, 'r'));
-        flush();
-        exit;
-    }
+    http_response_code(404);
+    exit('Not found');
 }
 
 $sets = getKartensets(__DIR__ . '/../data');

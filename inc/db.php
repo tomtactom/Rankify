@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/config.php';
 require_once __DIR__.'/log.php';
+require_once __DIR__.'/diagnostics.php';
 
 function get_db() {
     static $pdo = null;
@@ -8,6 +9,7 @@ function get_db() {
         try {
             $pdo = new PDO('sqlite:' . DB_FILE);
             $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $pdo->exec('PRAGMA busy_timeout=5000');
             $pdo->exec('CREATE TABLE IF NOT EXISTS results (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 set_path TEXT NOT NULL,
@@ -22,9 +24,10 @@ function get_db() {
             // Indexes to speed up normative queries
             $pdo->exec('CREATE INDEX IF NOT EXISTS idx_results_set ON results(set_path)');
             $pdo->exec('CREATE INDEX IF NOT EXISTS idx_results_demo ON results(set_path, age_group, gender, education, skipped)');
-            debug_log('Database initialized at '.DB_FILE);
+            // Avoid logging an initialization event on every page request.
         } catch (Exception $e) {
-            debug_log('DB error: '.$e->getMessage());
+            rankifyDiagnosticEvent('db_error', ['page'=>'db.php']);
+            debug_log('Database initialization failed');
             throw $e;
         }
     }
@@ -39,7 +42,7 @@ function save_result_db($setPath, $scores, $demo=null, $skipped=false) {
     $edu = $demo['abschluss'] ?? null;
     $stmt = $pdo->prepare('INSERT INTO results (set_path,scores,age,age_group,gender,education,skipped) VALUES (?,?,?,?,?,?,?)');
     $stmt->execute([$setPath, json_encode($scores), $age, $ageGroup, $gender, $edu, $skipped ? 1 : 0]);
-    debug_log('Saved result for '.$setPath.' age='.$age.' gender='.$gender.' edu='.$edu.' skipped='.(int)$skipped);
+    rankifyDiagnosticEvent('result_saved', ['count'=>count($scores)]);
 }
 
 function fetch_normative($setPath, $demo=null) {

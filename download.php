@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/inc/bootstrap.php';
 // Download helper for Rankify history entries
 include __DIR__.'/inc/lang.php';
 include __DIR__.'/inc/validate.php';
@@ -8,8 +9,9 @@ if (!isset($_GET['index']) || !isset($_GET['format'])) {
     echo 'Missing parameters';
     exit;
 }
-$index  = (int)$_GET['index'];
+$index = filter_var($_GET['index'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>0]]);
 $format = $_GET['format'];
+if ($index === false || !is_string($format)) { http_response_code(400); exit('Invalid parameters'); }
 $history = isset($_COOKIE['rankify_history']) ? json_decode($_COOKIE['rankify_history'], true) : [];
 if (!is_array($history) || !isset($history[$index])) {
     http_response_code(404);

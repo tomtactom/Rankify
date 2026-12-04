@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "^(settings\.php(\.bak)?|\.gitignore)$">
+    Require all denied
+</FilesMatch>
