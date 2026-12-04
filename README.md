@@ -10,6 +10,41 @@ models (e.g. Thurstone, Bradley–Terry) and presents an ordered list of your pr
 * Profile page showing your last results
 * Export results as APA text, JSON, PNG or PDF
 
+## Scoring and card sets
+
+Place a UTF-8 semicolon-delimited CSV (`id;title;subtitle`) in one of
+`data/punkte/`, `data/bradleyterry/`, or `data/thurstone/`.
+The directory selects the actual scoring method:
+
+* **punkte**: the original 2/1/0 point rule.
+* **bradleyterry**: ordinal logistic paired-comparison model.
+* **thurstone**: ordinal normal/probit paired-comparison model (Case V link).
+
+The ordinal models use all four response categories with fixed symmetric
+cutpoints -1, 0, +1 and a ridge penalty (lambda = 0.5). These are explicit
+modeling choices, not empirically calibrated thresholds. Scores are the
+mean estimated probability of preferring an item to another item in the
+same set, expressed as 0-100%. The mean is 50%; this is not a percentile,
+confidence interval, or absolute preference score. Regularization keeps
+estimates finite even with undefeated items or sparse comparisons.
+
+New ordinal results are versioned (`ordinal-v1`) in JSON and history.
+Norm data for these models is isolated from previously stored point scores
+using an internal versioned storage key. Old point-based history and norm
+data remains intact. Existing demo data uses the legacy storage key and
+does not contribute to the new ordinal norms. Completed sessions with raw
+comparisons can be recalculated by reopening their results page.
+
+The comparison sequence is unchanged: all unique pairs are compared once.
+Adaptive pair selection and uncertainty estimates are not implemented by
+this scoring fix.
+
+Run the standalone regression checks with:
+
+```sh
+php tests/ranking_test.php
+```
+
 ## Installation
 1. Clone the repository.
 2. Ensure PHP 8+ is installed.

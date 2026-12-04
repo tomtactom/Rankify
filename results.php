@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/inc/ranking.php';
 if (isset($_GET['export_json']) && !headers_sent()) {
     include 'inc/validate.php';
     $kartensetPfad = validate_set_path($_GET['set'] ?? '');
@@ -26,20 +27,18 @@ if (isset($_GET['export_json']) && !headers_sent()) {
         $karten[$zeile[0]] = ['id'=>$zeile[0],'title'=>$zeile[1],'subtitle'=>$zeile[2]];
     }
     $ids = array_keys($karten);
-    $scores = array_fill_keys($ids, 0);
-    foreach($antworten as $a) {
-        if ($a['bewertung'] == 1)      $scores[$a['id1']] += 2;
-        elseif ($a['bewertung'] == 2)  $scores[$a['id1']] += 1;
-        elseif ($a['bewertung'] == 3)  $scores[$a['id2']] += 1;
-        elseif ($a['bewertung'] == 4)  $scores[$a['id2']] += 2;
-    }
-    arsort($scores);
+    $method = rankifyMethod($kartensetPfad);
+    $scoreVersion = rankifyScoreVersion($method);
+    $scores = rankifyScores($ids, $antworten, $method);
 
     header('Content-Type: application/json');
     header('Content-Disposition: attachment; filename="rankifmy_results.json"');
     echo json_encode([
         'kartenset' => $kartensetPfad,
         'scores' => $scores,
+        'method' => $method,
+        'score_version' => $scoreVersion,
+        'score_unit' => $scoreVersion === 'ordinal-v1' ? 'mean_win_probability_percent' : 'points',
         'antworten' => $antworten,
         'zeitpunkt' => date('c'),
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
@@ -195,21 +194,16 @@ if (count($ids) < 2) {
     exit;
 }
 
-// Score-Berechnung (Punktewertung)
-$scores = array_fill_keys($ids, 0);
-foreach($antworten as $a) {
-    if ($a['bewertung'] == 1)      $scores[$a['id1']] += 2;
-    elseif ($a['bewertung'] == 2)  $scores[$a['id1']] += 1;
-    elseif ($a['bewertung'] == 3)  $scores[$a['id2']] += 1;
-    elseif ($a['bewertung'] == 4)  $scores[$a['id2']] += 2;
-}
-arsort($scores);
-$maxScore = max($scores);
+// Shared model-specific scoring
+$method = rankifyMethod($kartensetPfad);
+$scoreVersion = rankifyScoreVersion($method);
+$scores = rankifyScores($ids, $antworten, $method);
+$maxScore = $scoreVersion === 'ordinal-v1' ? 100 : max($scores);
 
 // Ergebnisse im Cookie speichern
 $hist = isset($_COOKIE['rankify_history']) ? json_decode($_COOKIE['rankify_history'], true) : [];
 if (!is_array($hist)) $hist = [];
-$hist[] = ['time'=>date('c'),'set'=>$kartensetPfad,'scores'=>$scores];
+$hist[] = ['time'=>date('c'),'set'=>$kartensetPfad,'scores'=>$scores,'method'=>$method,'score_version'=>$scoreVersion];
 if (count($hist) > 10) $hist = array_slice($hist, -10);
 setcookie('rankify_history', json_encode($hist), [
     'expires' => time()+365*24*3600,
@@ -222,14 +216,19 @@ setcookie('rankify_history', json_encode($hist), [
 require_once 'inc/db.php';
 $demoData = getDemographicCookie();
 $skippedDemo = !hasDemographicCookie() && !empty($_SESSION['demografie_skipped']);
-if (empty($progress['saved_to_db'])) {
-    save_result_db($kartensetPfad, $scores, $demoData, $skippedDemo);
+// Preserve old point-based norms. New model scores use a separate storage key.
+$normPath = rankifyNormPath($kartensetPfad, $scoreVersion);
+if (is_array($paare) && empty($paare) && !empty($antworten) &&
+    (empty($progress['saved_to_db']) ||
+     ($scoreVersion !== 'points-v1' && ($progress['saved_score_version'] ?? null) !== $scoreVersion))) {
+    save_result_db($normPath, $scores, $demoData, $skippedDemo);
     $progress['saved_to_db'] = true;
+    $progress['saved_score_version'] = $scoreVersion;
     saveProgress($kartensetPfad, $progress);
 }
 
-$normData = fetch_normative($kartensetPfad, $demoData);
-$normGlobal = fetch_normative($kartensetPfad, null);
+$normData = fetch_normative($normPath, $demoData);
+$normGlobal = fetch_normative($normPath, null);
 
 // Viele Figuren (SVG/Emoji)
 $figuren = [
@@ -240,32 +239,32 @@ function getFigur($rank) { global $figuren; return $figuren[$rank] ?? "🎲"; }
 
 // Meta-Auswertung (Konsistenz etc.)
 $totalVergleiche = count($antworten);
-$gesamtPaare = count(alleVergleichspaare($ids, 2));
-$konsistenz = 0;
 $konsistenz_paare = 0;
+$wiederholte_paare = 0;
 $konflikte = [];
 
-// Konsistenz: Prüfe, ob Paare widersprüchlich bewertet wurden
+// Compare repeated ratings in a canonical item orientation.
 $pairVotes = [];
-foreach($antworten as $a) {
-    $pair = [$a['id1'],$a['id2']];
-    sort($pair);
-    $key = implode("_",$pair);
-    $pairVotes[$key][] = $a['bewertung'];
-}
-foreach($pairVotes as $key => $votes) {
-    if (count($votes) > 1) {
-        $counts = array_count_values($votes);
-        if (count($counts) > 1) {
-            $konflikte[$key] = $counts;
-        } else {
-            $konsistenz_paare++;
-        }
-    } else {
-        $konsistenz_paare++;
+foreach ($antworten as $a) {
+    $pair = [(string)$a['id1'], (string)$a['id2']];
+    $vote = (int)$a['bewertung'];
+    if (strcmp($pair[0], $pair[1]) > 0) {
+        $pair = array_reverse($pair);
+        $vote = 5 - $vote;
     }
+    $key = json_encode($pair);
+    $pairVotes[$key][] = $vote;
 }
-$konsistenz = $gesamtPaare > 0 ? round(100 * $konsistenz_paare / $gesamtPaare) : 100;
+foreach ($pairVotes as $key => $votes) {
+    if (count($votes) < 2) continue;
+    $wiederholte_paare++;
+    $counts = array_count_values($votes);
+    if (count($counts) > 1) $konflikte[$key] = $counts;
+    else $konsistenz_paare++;
+}
+$konsistenz = $wiederholte_paare > 0 ? round(100 * $konsistenz_paare / $wiederholte_paare) : null;
+$konsistenz_de = $konsistenz === null ? 'nicht bestimmbar' : $konsistenz . '%';
+$konsistenz_en = $konsistenz === null ? 'not available' : $konsistenz . '%';
 
 // Antwortzeit (sofern getrackt)
 $zeiten = array_filter(array_map(function($a){
@@ -276,20 +275,14 @@ $zeiten = array_filter(array_map(function($a){
 }, $antworten));
 $avgTime = count($zeiten) > 0 ? round(array_sum($zeiten)/count($zeiten),2) : null;
 
-// Methode automatisch erkennen für Sprach-Ausgabe
-if (strpos($kartensetPfad, 'punkte/') === 0)      $method = 'punkte';
-elseif (strpos($kartensetPfad, 'thurstone/') === 0) $method = 'thurstone';
-elseif (strpos($kartensetPfad, 'bradleyterry/') === 0) $method = 'bradleyterry';
-else $method = 'punkte'; // Fallback
-
 // Rangliste generieren
 $ergebnisText_de = "";
 $ergebnisText_en = "";
 $platz = 1;
 foreach($scores as $id => $score) {
     $karte = $karten[$id];
-    $ergebnisText_de .= "{$platz}. {$karte['title']} ({$karte['subtitle']}) – {$score} Punkte\n";
-    $ergebnisText_en .= "{$platz}. {$karte['title']} ({$karte['subtitle']}) – {$score} points\n";
+    $ergebnisText_de .= "{$platz}. {$karte['title']} ({$karte['subtitle']}) – {$score}" . rankifyScoreLabel($scoreVersion, 'de') . "\n";
+    $ergebnisText_en .= "{$platz}. {$karte['title']} ({$karte['subtitle']}) – {$score}" . rankifyScoreLabel($scoreVersion, 'en') . "\n";
     $platz++;
 }
 
@@ -317,7 +310,7 @@ $fullAPA_de = langf(
     $methodName_de,
     $citation_de,
     $totalVergleiche,
-    $konsistenz,
+    $konsistenz_de,
     $avgTime ?: 0,
     $konfliktSatz_de,
     $highest_de,
@@ -330,13 +323,18 @@ $fullAPA_en = langf(
     $methodName_en,
     $citation_en,
     $totalVergleiche,
-    $konsistenz,
+    $konsistenz_en,
     $avgTime ?: 0,
     $konfliktSatz_en,
     $highest_en,
     "\n" . $ergebnisText_en,
     $lit_en
 );
+
+if ($scoreVersion === 'ordinal-v1') {
+    $fullAPA_de .= "\n\n" . t('ranking_model_score_note_de');
+    $fullAPA_en .= "\n\n" . t('ranking_model_score_note_en');
+}
 
 // Welcher Output ist Default? → aus Cookie
 $cookieLang = isset($_COOKIE['lang']) ? $_COOKIE['lang'] : getLanguage();
@@ -350,7 +348,7 @@ include 'navbar.php';
     <div class="summary-box">
         <b><?=t('summary') ?: "Zusammenfassung"?>:</b><br>
         <?=t('total_comparisons') ?: "Anzahl der Vergleiche"?>: <b><?=$totalVergleiche?></b>
-        &nbsp; | &nbsp;<?=t('consistency') ?: "Konsistenz"?>: <span style="background:#ffd55b;padding:0 .4em;border-radius:.3em;"><?=$konsistenz?> %</span>
+        &nbsp; | &nbsp;<?=t('consistency') ?: "Konsistenz"?>: <span style="background:#ffd55b;padding:0 .4em;border-radius:.3em;"><?=htmlspecialchars(getLanguage() === 'de' ? $konsistenz_de : $konsistenz_en)?></span>
         &nbsp; | &nbsp;<?=t('avg_time') ?: "Ø Antwortzeit"?>: <span style="background:#b7e5f6;padding:0 .4em;border-radius:.3em;"><?=($avgTime !== null ? $avgTime."s" : "-")?></span>
     </div>
 
@@ -365,6 +363,9 @@ include 'navbar.php';
       </div>
     </div>
 
+    <?php if ($scoreVersion === 'ordinal-v1'): ?>
+        <p class="text-muted small"><?=htmlspecialchars(t('ranking_model_score_note'))?></p>
+    <?php endif; ?>
     <!-- RANGLISTE -->
     <div class="mb-5">
     <?php
@@ -382,7 +383,7 @@ include 'navbar.php';
                     <div class="rank-bar" style="width:<?=$barWidth?>%; background:linear-gradient(90deg,#28d7ae 0%,#82d9f7 100%)"></div>
                 </div>
             </div>
-            <span class="rank-score"><?=$score?></span>
+            <span class="rank-score"><?=$score?><?=htmlspecialchars(rankifyScoreLabel($scoreVersion, getLanguage()))?></span>
         </div>
     <?php $rank++; endforeach; ?>
     </div>
@@ -476,7 +477,7 @@ include 'navbar.php';
                 ?>
             </div>
             <?php foreach($konflikte as $key => $counts):
-                $parts = explode('_',$key);
+                $parts = json_decode($key, true);
                 $n1 = $karten[$parts[0]]['title'] ?? $parts[0];
                 $n2 = $karten[$parts[1]]['title'] ?? $parts[1];
                 $countstr = [];

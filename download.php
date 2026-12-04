@@ -2,6 +2,7 @@
 // Download helper for Rankify history entries
 include __DIR__.'/inc/lang.php';
 include __DIR__.'/inc/validate.php';
+require_once __DIR__.'/inc/ranking.php';
 if (!isset($_GET['index']) || !isset($_GET['format'])) {
     http_response_code(400);
     echo 'Missing parameters';
@@ -25,6 +26,9 @@ if (!$set) {
 $setName = preg_replace('/(_[a-z]{2})?\.csv$/','', basename($set));
 $generated = isset($entry['time']) ? strtotime($entry['time']) : time();
 $scores = $entry['scores'];
+// Old history entries were scored with points regardless of their directory.
+$scoreVersion = ($entry['score_version'] ?? '') === 'ordinal-v1' ? 'ordinal-v1' : 'points-v1';
+$method = $scoreVersion === 'ordinal-v1' ? rankifyMethod($set) : 'punkte';
 $file = __DIR__.'/data/'.$set;
 if (!file_exists($file)) {
     http_response_code(404);
@@ -39,27 +43,24 @@ foreach ($rows as $r) {
     $cards[$r[0]] = ['id'=>$r[0],'title'=>$r[1],'subtitle'=>$r[2]];
 }
 // helper to create result text
-function build_text($cards, $scores) {
+function build_text($cards, $scores, $scoreVersion) {
     $lang = getLanguage();
     $parts = [];
     $rank = 1;
     foreach ($scores as $id => $score) {
         if (!isset($cards[$id])) continue;
         $c = $cards[$id];
-        if ($lang === 'de')
-            $parts[] = "$rank. {$c['title']} ({$c['subtitle']}) – {$score} Punkte";
-        else
-            $parts[] = "$rank. {$c['title']} ({$c['subtitle']}) – {$score} points";
+        $parts[] = "$rank. {$c['title']} ({$c['subtitle']}) – {$score}" . rankifyScoreLabel($scoreVersion, $lang);
         $rank++;
     }
-    return t('apa_ranking_head') . ' ' . implode('; ', $parts) . '.';
+    return t('apa_ranking_head') . ' ' . implode('; ', $parts) . '.' . ($scoreVersion === 'ordinal-v1' ? "\n\n" . t('ranking_model_score_note') : '');
 }
-$text = build_text($cards, $scores);
+$text = build_text($cards, $scores, $scoreVersion);
 switch($format) {
     case 'json':
         header('Content-Type: application/json');
         header('Content-Disposition: attachment; filename="'.$setName.'_results.json"');
-        echo json_encode(['set'=>$set,'scores'=>$scores,'generated'=>date('c')], JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE);
+        echo json_encode(['set'=>$set,'scores'=>$scores,'method'=>$method,'score_version'=>$scoreVersion,'score_unit'=>$scoreVersion === 'ordinal-v1' ? 'mean_win_probability_percent' : 'points','generated'=>date('c')], JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE);
         break;
     case 'apa':
         header('Content-Type: text/plain; charset=utf-8');
@@ -88,7 +89,7 @@ switch($format) {
         $y += $fontH + 4;
         imagestring($im, $font, $padding, $y, date('Y-m-d H:i', $generated), $black);
         $y += 10;
-        $maxScore = max($scores);
+        $maxScore = $scoreVersion === 'ordinal-v1' ? 100 : max($scores);
         $rank = 1;
         foreach ($scores as $id => $score) {
             if (!isset($cards[$id])) continue;
@@ -96,7 +97,7 @@ switch($format) {
             $barWidth = $maxScore > 0 ? ($score / $maxScore) * ($width - 250) : 0;
             imagestring($im, $font, $padding, $y, utf8_decode($rank.'. '.$title), $black);
             imagefilledrectangle($im, 200, $y, 200 + $barWidth, $y + $barHeight, $barColor);
-            imagestring($im, $font, 210 + $barWidth, $y, (string)$score, $black);
+            imagestring($im, $font, 210 + $barWidth, $y, (string)$score . ($scoreVersion === 'ordinal-v1' ? '%' : ''), $black);
             $y += $lineHeight;
             $rank++;
         }
@@ -121,7 +122,7 @@ switch($format) {
         $pdf->SetFillColor(224,235,255);
         $pdf->Cell(10,8,'#',1,0,'C',true);
         $pdf->Cell(140,8,'Item',1,0,'L',true);
-        $pdf->Cell(20,8,'Score',1,1,'C',true);
+        $pdf->Cell(20,8,$scoreVersion === 'ordinal-v1' ? 'Score (%)' : 'Score',1,1,'C',true);
 
         $pdf->SetFont('Helvetica','',12);
         $pdf->SetFillColor(245,245,245);

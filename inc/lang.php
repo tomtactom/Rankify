@@ -128,25 +128,28 @@ $lang = [
 
     // -------- APA/Export Output --------
     'apa_results_de' =>
-        "Die individuelle Rangfolge wurde mittels %s (vgl. %s) ermittelt. Insgesamt wurden %d Paarvergleiche durchgeführt (Konsistenz der Bewertungen: %d%%, durchschnittliche Antwortzeit: %.2f Sekunden pro Vergleich).%s
-Die höchste Priorität erhielt: %s. Die vollständige Rangreihe (mit Punktwerten) ist unten abgebildet.
+        "Die individuelle Rangfolge wurde mittels %s (vgl. %s) ermittelt. Insgesamt wurden %d Paarvergleiche durchgeführt (Konsistenz der Bewertungen: %s, durchschnittliche Antwortzeit: %.2f Sekunden pro Vergleich).%s
+Die höchste Priorität erhielt: %s. Die vollständige Rangreihe (mit Auswertungswerten) ist unten abgebildet.
 %s
 Literatur: %s",
     'apa_results_en' =>
-        "The individual ranking was determined using %s (see %s). A total of %d pairwise comparisons were conducted (consistency: %d%%, mean response time: %.2f seconds per comparison).%s
-The highest ranked value was: %s. The complete ranking (with point values) is shown below.
+        "The individual ranking was determined using %s (see %s). A total of %d pairwise comparisons were conducted (consistency: %s, mean response time: %.2f seconds per comparison).%s
+The highest ranked value was: %s. The complete ranking (with scores) is shown below.
 %s
 References: %s",
     'apa_conflict_sentence_de' => " Bei %d Paaren wurden widersprüchliche Bewertungen festgestellt.",
     'apa_conflict_sentence_en' => " There were conflicting judgments for %d pairs.",
-    'apa_ranking_head_de'      => 'Individuelle Rangreihe mit Punktwerten:',
-    'apa_ranking_head_en'      => 'Individual ranking (with point values):',
+    'apa_ranking_head_de'      => 'Individuelle Rangreihe mit Auswertungswerten:',
+    'apa_ranking_head_en'      => 'Individual ranking (with scores):',
+
+    'ranking_model_score_note_de' => 'Der Prozentwert ist die mittlere modellgeschätzte Wahrscheinlichkeit, diese Karte einer anderen Karte desselben Sets vorzuziehen. 50 % entspricht dem neutralen Vergleichsniveau. Er ist kein Prozentrang und kein Konfidenzwert.',
+    'ranking_model_score_note_en' => 'The percentage is the mean model-estimated probability of preferring this item over another item in the same set. 50% is the neutral comparison level. It is not a percentile or a confidence score.',
 
     // -------- Methoden & Literatur --------
-    'method_bradleyterry_de'  => "dem Bradley-Terry-Modell",
-    'method_bradleyterry_en'  => "the Bradley-Terry model",
-    'method_thurstone_de'     => "dem Thurstone Case V Modell",
-    'method_thurstone_en'     => "the Thurstone Case V model",
+    'method_bradleyterry_de'  => "einem regularisierten ordinalen Bradley-Terry-Modell",
+    'method_bradleyterry_en'  => "a regularized ordinal Bradley-Terry model",
+    'method_thurstone_de'     => "einem regularisierten ordinalen Thurstone-Modell (Case-V-Link)",
+    'method_thurstone_en'     => "a regularized ordinal Thurstone model (Case V link)",
     'method_punkte_de'        => "einer einfachen Punktewertung",
     'method_punkte_en'        => "simple point scoring",
 

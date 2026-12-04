@@ -1,5 +1,6 @@
 <?php
 include 'inc/lang.php';
+require_once __DIR__.'/inc/ranking.php';
 include 'navbar.php';
 $history = [];
 if (isset($_COOKIE['rankify_history'])) {
@@ -35,7 +36,9 @@ function loadCardTitles($setPath) {
       <?php
         $cards = loadCardTitles($entry['set']);
         $setDisplay = preg_replace('/(_[a-z]{2})?\.csv$/', '', basename($entry['set']));
-        $maxScore = max($entry['scores']);
+        $scoreVersion = ($entry['score_version'] ?? '') === 'ordinal-v1' ? 'ordinal-v1' : 'points-v1';
+        $maxScore = $scoreVersion === 'ordinal-v1' ? 100 : max($entry['scores']);
+        $downloadIndex = count($history) - 1 - $idx;
       ?>
       <div class="card mb-3">
         <div class="card-header d-flex justify-content-between">
@@ -48,7 +51,7 @@ function loadCardTitles($setPath) {
             <li class="list-group-item">
               <div class="d-flex justify-content-between">
                 <span>#<?=($c+1)?> <?=htmlspecialchars($title)?></span>
-                <span class="badge bg-secondary"><?=$score?></span>
+                <span class="badge bg-secondary"><?=htmlspecialchars((string)$score . rankifyScoreLabel($scoreVersion, getLanguage()))?></span>
               </div>
               <div class="progress mt-1" style="height:6px;">
                 <div class="progress-bar" style="width:<?=$percent?>%"></div>
@@ -61,13 +64,13 @@ function loadCardTitles($setPath) {
           <?php if(isset($cards[$firstId])): ?>
             <p class="card-text"><?=t('account_highest_value')?>: <b><?=htmlspecialchars($cards[$firstId]['title'])?></b></p>
           <?php endif; ?>
-          <a href="download.php?index=<?=$idx?>&format=apa" class="btn btn-outline-secondary btn-sm">APA</a>
-          <a href="download.php?index=<?=$idx?>&format=json" class="btn btn-outline-secondary btn-sm">JSON</a>
-          <a href="download.php?index=<?=$idx?>&format=png" class="btn btn-outline-secondary btn-sm">PNG</a>
-          <a href="download.php?index=<?=$idx?>&format=pdf" class="btn btn-outline-secondary btn-sm">PDF</a>
+          <a href="download.php?index=<?=$downloadIndex?>&format=apa" class="btn btn-outline-secondary btn-sm">APA</a>
+          <a href="download.php?index=<?=$downloadIndex?>&format=json" class="btn btn-outline-secondary btn-sm">JSON</a>
+          <a href="download.php?index=<?=$downloadIndex?>&format=png" class="btn btn-outline-secondary btn-sm">PNG</a>
+          <a href="download.php?index=<?=$downloadIndex?>&format=pdf" class="btn btn-outline-secondary btn-sm">PDF</a>
           <?php
             require_once 'inc/db.php';
-            $norm = fetch_normative($entry['set'], null);
+            $norm = fetch_normative(rankifyNormPath($entry['set'], $scoreVersion), null);
             if($norm){
               echo '<div class="mt-3"><b>'.t('norm_public_title').'</b> (n='.$norm['n'].')<ol style="margin-bottom:0">';
               $r=1; foreach($norm['scores'] as $cid=>$v){ if($r>3) break; $title=$cards[$cid]['title']??$cid; echo '<li>#'.$r.' '.htmlspecialchars($title).'</li>'; $r++; }
