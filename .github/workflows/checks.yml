@@ -20,6 +20,7 @@ jobs:
           php tests/stability_test.php
           php tests/debug_access_test.php
           php tests/reference_test.php
+          php tests/report_test.php
       - name: JavaScript syntax
         run: |
           node --check assets/js/filter.js

@@ -64,6 +64,7 @@ function rankifyRefEnabled() {
     return $REFERENCE_ENABLED===true;
 }
 function rankifyHistoryCookie(array $history) {
+    if($history && strlen(rawurlencode(json_encode([end($history)])))>3500)return 0;
     $history=array_slice($history,-10);
     while(count($history)>0 && strlen(rawurlencode(json_encode($history)))>3500) array_shift($history);
     setcookie('rankify_history',json_encode($history),['expires'=>count($history)?time()+31536000:time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);

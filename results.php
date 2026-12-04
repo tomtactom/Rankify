@@ -164,7 +164,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
 }
 if(rankifyRefEnabled()) try { $reference=rankifyRefFetch($cohort,$scores,$token); } catch(Throwable $e){rankifyDiagnosticEvent('db_error',['page'=>'results.php']);}
 if(isset($_GET['pdf'])) {
-    rankifyReport($setDisplay,$karten,$scores,$scoreVersion,$mode,count($antworten),$adaptiveSummary,$reference);
+    rankifyReport($setDisplay,$karten,$scores,$scoreVersion,$mode,count($antworten),$adaptiveSummary,$reference,null,$method);
     exit;
 }
 $normData=$normGlobal=null;
@@ -250,8 +250,8 @@ $firstKey = key($scores);
 $highest_de = $karten[$firstKey]['title'] . " (" . $karten[$firstKey]['subtitle'] . ")";
 $highest_en = $karten[$firstKey]['title'] . " (" . $karten[$firstKey]['subtitle'] . ")";
 
-$fullAPA_de=rankifyReportText($setDisplay,$karten,$scores,$scoreVersion,$mode,$totalVergleiche,$adaptiveSummary,$reference,'de');
-$fullAPA_en=rankifyReportText($setDisplay,$karten,$scores,$scoreVersion,$mode,$totalVergleiche,$adaptiveSummary,$reference,'en');
+$fullAPA_de=rankifyReportText($setDisplay,$karten,$scores,$scoreVersion,$mode,$totalVergleiche,$adaptiveSummary,$reference,'de',$method);
+$fullAPA_en=rankifyReportText($setDisplay,$karten,$scores,$scoreVersion,$mode,$totalVergleiche,$adaptiveSummary,$reference,'en',$method);
 
 // Welcher Output ist Default? → aus Cookie
 $cookieLang = isset($_COOKIE['lang']) ? $_COOKIE['lang'] : getLanguage();

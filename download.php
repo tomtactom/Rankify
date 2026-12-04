@@ -60,7 +60,7 @@ function build_text($cards, $scores, $scoreVersion) {
     }
     return t('apa_ranking_head') . ' ' . implode('; ', $parts) . '.' . (rankifyIsProbability($scoreVersion) ? "\n\n" . t('ranking_model_score_note') : '');
 }
-$text = rankifyReportText($setName,$cards,$scores,$scoreVersion,$entry['mode']??'full',$entry['comparisons']??null,null,null,getLanguage());
+$text = rankifyReportText($setName,$cards,$scores,$scoreVersion,$entry['mode']??'full',$entry['comparisons']??null,null,null,getLanguage(),$method);
 header('Cache-Control: no-store, private');
 switch($format) {
     case 'json':
@@ -114,7 +114,7 @@ switch($format) {
         imagedestroy($im);
         break;
     case 'pdf':
-        rankifyReport($setName,$cards,$scores,$scoreVersion,$entry['mode']??'full',$entry['comparisons']??null,null,null,$generated);
+        rankifyReport($setName,$cards,$scores,$scoreVersion,$entry['mode']??'full',$entry['comparisons']??null,null,null,$generated,$method);
         break;
     default:
         http_response_code(400);
